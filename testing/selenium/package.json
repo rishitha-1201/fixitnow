@@ -1,0 +1,26 @@
+{
+  "name": "fixitnow-selenium-tests",
+  "version": "1.0.0",
+  "description": "Selenium WebDriver tests for FixItNow application",
+  "main": "index.js",
+  "scripts": {
+    "test": "mocha test/*.js --timeout 10000",
+    "test-auth": "mocha test/auth.test.js --timeout 10000",
+    "test-ui": "mocha test/ui.test.js --timeout 10000",
+    "test-regression": "mocha test/regression.test.js --timeout 10000",
+    "test-all": "npm run test"
+  },
+  "dependencies": {
+    "selenium-webdriver": "^4.15.0",
+    "mocha": "^10.2.0",
+    "chai": "^4.3.10",
+    "chromedriver": "^119.0.1"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.4",
+    "@types/chai": "^4.3.9"
+  },
+  "keywords": ["selenium", "testing", "webdriver", "automation"],
+  "author": "FixItNow Team",
+  "license": "MIT"
+}

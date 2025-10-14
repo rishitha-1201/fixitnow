@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FixItNow - System Status</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .status-card {
+            margin: 15px 0;
+            transition: all 0.3s ease;
+        }
+        .status-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .status-success { border-left: 4px solid #28a745; }
+        .status-warning { border-left: 4px solid #ffc107; }
+        .status-error { border-left: 4px solid #dc3545; }
+        .status-info { border-left: 4px solid #17a2b8; }
+        .test-button {
+            margin: 5px;
+        }
+        .hero-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 60px 0;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="container text-center">
+            <h1><i class="fas fa-tools me-3"></i>FixItNow System Status</h1>
+            <p class="lead">Pre-Presentation System Check</p>
+            <p class="mb-0">Comprehensive testing for tomorrow's demo</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Quick Actions -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-rocket me-2"></i>Quick Demo Access</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 mb-2">
+                                <a href="auth.html" class="btn btn-primary w-100" target="_blank">
+                                    <i class="fas fa-sign-in-alt"></i> Authentication
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <a href="user-dashboard.html" class="btn btn-info w-100" target="_blank">
+                                    <i class="fas fa-user"></i> User Dashboard
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <a href="provider-dashboard.html" class="btn btn-success w-100" target="_blank">
+                                    <i class="fas fa-wrench"></i> Provider Dashboard
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <a href="admin-dashboard.html" class="btn btn-warning w-100" target="_blank">
+                                    <i class="fas fa-crown"></i> Admin Dashboard
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Demo Accounts -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-users me-2"></i>Demo Accounts</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card border-info">
+                                    <div class="card-header bg-info text-white">
+                                        <h6><i class="fas fa-user me-2"></i>Customer Account</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p><strong>Email:</strong> sarah.user@fixitnow.com</p>
+                                        <p><strong>Password:</strong> user123</p>
+                                        <p><strong>Role:</strong> Customer</p>
+                                        <button class="btn btn-outline-info btn-sm" onclick="copyToClipboard('sarah.user@fixitnow.com')">Copy Email</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card border-success">
+                                    <div class="card-header bg-success text-white">
+                                        <h6><i class="fas fa-wrench me-2"></i>Provider Account</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p><strong>Email:</strong> john.provider@fixitnow.com</p>
+                                        <p><strong>Password:</strong> provider123</p>
+                                        <p><strong>Role:</strong> Service Provider</p>
+                                        <button class="btn btn-outline-success btn-sm" onclick="copyToClipboard('john.provider@fixitnow.com')">Copy Email</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card border-warning">
+                                    <div class="card-header bg-warning text-dark">
+                                        <h6><i class="fas fa-crown me-2"></i>Admin Account</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p><strong>Email:</strong> admin@fixitnow.com</p>
+                                        <p><strong>Password:</strong> admin123</p>
+                                        <p><strong>Role:</strong> Administrator</p>
+                                        <button class="btn btn-outline-warning btn-sm" onclick="copyToClipboard('admin@fixitnow.com')">Copy Email</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Status Tests -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-check-circle me-2"></i>System Status Tests</h5>
+                        <button class="btn btn-primary btn-sm float-end" onclick="runAllTests()">
+                            <i class="fas fa-play"></i> Run All Tests
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="testResults">
+                            <!-- Test results will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Services -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-concierge-bell me-2"></i>Available Services</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="servicesList">
+                            <div class="text-center">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p>Loading services...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Presentation Checklist -->
+        <div class="row mt-4 mb-5">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-clipboard-check me-2"></i>Presentation Checklist</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check1">
+                            <label class="form-check-label" for="check1">
+                                Server is running and accessible
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check2">
+                            <label class="form-check-label" for="check2">
+                                All demo accounts are working
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check3">
+                            <label class="form-check-label" for="check3">
+                                All dashboards are loading correctly
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check4">
+                            <label class="form-check-label" for="check4">
+                                Database connection is stable
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check5">
+                            <label class="form-check-label" for="check5">
+                                Services and bookings are populated
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check6">
+                            <label class="form-check-label" for="check6">
+                                Authentication flow is working
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check7">
+                            <label class="form-check-label" for="check7">
+                                Presentation guide is reviewed
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Test functions
+        async function runAllTests() {
+            const testResults = document.getElementById('testResults');
+            testResults.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div><p>Running tests...</p></div>';
+
+            const tests = [
+                { name: 'Server Health Check', test: testServerHealth },
+                { name: 'Database Connection', test: testDatabaseConnection },
+                { name: 'Authentication API', test: testAuthAPI },
+                { name: 'Services API', test: testServicesAPI },
+                { name: 'User Dashboard', test: testUserDashboard },
+                { name: 'Provider Dashboard', test: testProviderDashboard },
+                { name: 'Admin Dashboard', test: testAdminDashboard }
+            ];
+
+            let results = '';
+            for (const test of tests) {
+                try {
+                    const result = await test.test();
+                    results += createTestResult(test.name, result.success, result.message);
+                } catch (error) {
+                    results += createTestResult(test.name, false, error.message);
+                }
+            }
+
+            testResults.innerHTML = results;
+        }
+
+        async function testServerHealth() {
+            const response = await fetch('/api/health');
+            if (response.ok) {
+                return { success: true, message: 'Server is responding correctly' };
+            }
+            throw new Error('Server health check failed');
+        }
+
+        async function testDatabaseConnection() {
+            const response = await fetch('/api/health/db');
+            if (response.ok) {
+                const data = await response.json();
+                return { success: true, message: data.message };
+            }
+            throw new Error('Database connection failed');
+        }
+
+        async function testAuthAPI() {
+            // Test with invalid credentials to check API response
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: 'test@test.com', password: 'wrong', role: 'user' })
+            });
+            
+            if (response.status === 400 || response.status === 401) {
+                return { success: true, message: 'Authentication API is responding correctly' };
+            }
+            throw new Error('Authentication API test failed');
+        }
+
+        async function testServicesAPI() {
+            const response = await fetch('/api/services');
+            if (response.ok) {
+                const services = await response.json();
+                return { success: true, message: `Found ${services.length} services available` };
+            }
+            throw new Error('Services API failed');
+        }
+
+        async function testUserDashboard() {
+            try {
+                const response = await fetch('/user-dashboard.html');
+                if (response.ok) {
+                    return { success: true, message: 'User dashboard is accessible' };
+                }
+                throw new Error('User dashboard not accessible');
+            } catch (error) {
+                throw new Error('User dashboard test failed');
+            }
+        }
+
+        async function testProviderDashboard() {
+            try {
+                const response = await fetch('/provider-dashboard.html');
+                if (response.ok) {
+                    return { success: true, message: 'Provider dashboard is accessible' };
+                }
+                throw new Error('Provider dashboard not accessible');
+            } catch (error) {
+                throw new Error('Provider dashboard test failed');
+            }
+        }
+
+        async function testAdminDashboard() {
+            try {
+                const response = await fetch('/admin-dashboard.html');
+                if (response.ok) {
+                    return { success: true, message: 'Admin dashboard is accessible' };
+                }
+                throw new Error('Admin dashboard not accessible');
+            } catch (error) {
+                throw new Error('Admin dashboard test failed');
+            }
+        }
+
+        function createTestResult(testName, success, message) {
+            const statusClass = success ? 'status-success' : 'status-error';
+            const icon = success ? 'fa-check-circle text-success' : 'fa-times-circle text-danger';
+            
+            return `
+                <div class="card status-card ${statusClass}">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <i class="fas ${icon} me-3" style="font-size: 1.5rem;"></i>
+                            <div>
+                                <h6 class="mb-1">${testName}</h6>
+                                <p class="mb-0 text-muted">${message}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                // Show temporary feedback
+                const toast = document.createElement('div');
+                toast.className = 'position-fixed top-0 end-0 p-3';
+                toast.innerHTML = `
+                    <div class="toast show" role="alert">
+                        <div class="toast-body">
+                            Copied to clipboard!
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 2000);
+            });
+        }
+
+        // Load services on page load
+        async function loadServices() {
+            try {
+                const response = await fetch('/api/services');
+                if (response.ok) {
+                    const services = await response.json();
+                    displayServices(services);
+                } else {
+                    document.getElementById('servicesList').innerHTML = '<p class="text-danger">Failed to load services</p>';
+                }
+            } catch (error) {
+                document.getElementById('servicesList').innerHTML = '<p class="text-danger">Error loading services</p>';
+            }
+        }
+
+        function displayServices(services) {
+            const servicesList = document.getElementById('servicesList');
+            if (services.length === 0) {
+                servicesList.innerHTML = '<p class="text-muted">No services available</p>';
+                return;
+            }
+
+            let html = '<div class="row">';
+            services.forEach(service => {
+                html += `
+                    <div class="col-md-4 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title">${service.name}</h6>
+                                <p class="card-text">${service.description.substring(0, 100)}...</p>
+                                <p class="mb-1"><strong>Category:</strong> ${service.category}</p>
+                                <p class="mb-1"><strong>Price:</strong> $${service.basePrice}</p>
+                                <p class="mb-0"><strong>Duration:</strong> ${service.duration} minutes</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            servicesList.innerHTML = html;
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadServices();
+            // Auto-run basic tests after a short delay
+            setTimeout(runAllTests, 1000);
+        });
+    </script>
+</body>
+</html>

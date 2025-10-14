@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Provider Dashboard Test - FixItNow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container-fluid">
+        <h1>Provider Dashboard Test</h1>
+        
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <h5>Total Earnings</h5>
+                        <h2 id="totalEarnings">Loading...</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-4">
+            <h3>Debug Info:</h3>
+            <div id="debugInfo"></div>
+        </div>
+        
+        <div class="mt-4">
+            <h3>My Assigned Bookings:</h3>
+            <div id="bookingsList"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        console.log('🚀 Test page loaded');
+        
+        const debugInfo = document.getElementById('debugInfo');
+        const totalEarnings = document.getElementById('totalEarnings');
+        const bookingsList = document.getElementById('bookingsList');
+        
+        function addDebugLine(message) {
+            debugInfo.innerHTML += '<div>' + message + '</div>';
+            console.log(message);
+        }
+        
+        async function testAPI() {
+            addDebugLine('🔍 Starting API test...');
+            
+            // Check authentication
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+            
+            addDebugLine('🎫 Token exists: ' + !!token);
+            addDebugLine('👤 User exists: ' + !!user);
+            
+            if (user) {
+                try {
+                    const userData = JSON.parse(user);
+                    addDebugLine('👤 User role: ' + userData.role);
+                    addDebugLine('👤 User name: ' + userData.firstName + ' ' + userData.lastName);
+                } catch (e) {
+                    addDebugLine('❌ Error parsing user data: ' + e.message);
+                }
+            }
+            
+            if (!token) {
+                addDebugLine('❌ No token found - user not logged in');
+                totalEarnings.textContent = 'Please log in';
+                return;
+            }
+            
+            try {
+                addDebugLine('📡 Calling dashboard API...');
+                
+                const response = await fetch('/api/providers/dashboard', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                addDebugLine('📡 Response status: ' + response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    addDebugLine('✅ API Success: ' + JSON.stringify(data.success));
+                    addDebugLine('💰 Total Earnings: $' + data.data.stats.totalEarnings);
+                    addDebugLine('📊 Total Jobs: ' + data.data.stats.totalJobs);
+                    
+                    totalEarnings.textContent = '$' + data.data.stats.totalEarnings.toFixed(2);
+                } else {
+                    const errorText = await response.text();
+                    addDebugLine('❌ API Error: ' + response.status + ' - ' + errorText);
+                    totalEarnings.textContent = 'API Error';
+                }
+                
+            } catch (error) {
+                addDebugLine('❌ Fetch Error: ' + error.message);
+                totalEarnings.textContent = 'Network Error';
+            }
+            
+            // Test bookings API
+            try {
+                addDebugLine('📋 Calling bookings API...');
+                
+                const bookingsResponse = await fetch('/api/providers/bookings?status=all&limit=10', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                addDebugLine('📋 Bookings response status: ' + bookingsResponse.status);
+                
+                if (bookingsResponse.ok) {
+                    const bookingsData = await bookingsResponse.json();
+                    addDebugLine('📋 Bookings found: ' + bookingsData.bookings.length);
+                    
+                    const confirmedBookings = bookingsData.bookings.filter(b => 
+                        b.provider && b.status === 'confirmed'
+                    );
+                    
+                    addDebugLine('✅ Confirmed bookings: ' + confirmedBookings.length);
+                    
+                    if (confirmedBookings.length > 0) {
+                        bookingsList.innerHTML = confirmedBookings.map(booking => 
+                            '<div class="card mb-2">' +
+                            '<div class="card-body">' +
+                            '<h6>' + (booking.service?.name || 'Unknown Service') + '</h6>' +
+                            '<p>Status: ' + booking.status + '</p>' +
+                            '<p>Amount: $' + (booking.pricing?.totalAmount || 0) + '</p>' +
+                            '<button class="btn btn-success btn-sm" onclick="completeBooking(\'' + booking._id + '\')">Complete</button>' +
+                            '</div>' +
+                            '</div>'
+                        ).join('');
+                    } else {
+                        bookingsList.innerHTML = '<p>No confirmed bookings found</p>';
+                    }
+                } else {
+                    addDebugLine('❌ Bookings API Error: ' + bookingsResponse.status);
+                }
+                
+            } catch (error) {
+                addDebugLine('❌ Bookings Fetch Error: ' + error.message);
+            }
+        }
+        
+        async function completeBooking(bookingId) {
+            addDebugLine('🎉 Completing booking: ' + bookingId);
+            
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch('/api/providers/bookings/' + bookingId + '/status', {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        status: 'completed',
+                        note: 'Service completed successfully'
+                    })
+                });
+                
+                if (response.ok) {
+                    addDebugLine('✅ Booking completed successfully');
+                    // Refresh the page data
+                    setTimeout(() => {
+                        testAPI();
+                    }, 1000);
+                } else {
+                    addDebugLine('❌ Failed to complete booking: ' + response.status);
+                }
+                
+            } catch (error) {
+                addDebugLine('❌ Error completing booking: ' + error.message);
+            }
+        }
+        
+        // Make completeBooking global
+        window.completeBooking = completeBooking;
+        
+        // Start the test
+        setTimeout(testAPI, 1000);
+    </script>
+</body>
+</html>

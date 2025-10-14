@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FixItNow - Test Page</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .test-card {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <h1 class="text-center mb-5">FixItNow - Application Tests</h1>
+        
+        <div class="test-card">
+            <h3>1. Frontend Files Test</h3>
+            <p>Testing if all CSS and JavaScript files are loaded correctly.</p>
+            <div id="frontendTest" class="test-result info">Running test...</div>
+        </div>
+
+        <div class="test-card">
+            <h3>2. API Connection Test</h3>
+            <p>Testing connection to the backend API.</p>
+            <div id="apiTest" class="test-result info">Running test...</div>
+        </div>
+
+        <div class="test-card">
+            <h3>3. MongoDB Connection Test</h3>
+            <p>Testing database connectivity through API.</p>
+            <div id="dbTest" class="test-result info">Running test...</div>
+        </div>
+
+        <div class="test-card">
+            <h3>4. Authentication System Test</h3>
+            <p>Testing user registration and login functionality.</p>
+            <div id="authTest" class="test-result info">Click button to test</div>
+            <button class="btn btn-primary mt-2" onclick="testAuth()">Test Authentication</button>
+        </div>
+
+        <div class="test-card">
+            <h3>5. Overall Application Status</h3>
+            <div id="overallStatus" class="test-result info">Checking...</div>
+        </div>
+    </div>
+
+    <script>
+        // Test 1: Frontend Files
+        function testFrontend() {
+            const cssLoaded = document.styleSheets.length > 1; // Bootstrap + our CSS
+            const jsLoaded = typeof bootstrap !== 'undefined';
+            
+            const result = document.getElementById('frontendTest');
+            if (cssLoaded && jsLoaded) {
+                result.className = 'test-result success';
+                result.innerHTML = '✓ Frontend files loaded successfully';
+                return true;
+            } else {
+                result.className = 'test-result error';
+                result.innerHTML = '✗ Frontend files missing or not loaded';
+                return false;
+            }
+        }
+
+        // Test 2: API Connection
+        async function testAPI() {
+            const result = document.getElementById('apiTest');
+            try {
+                const response = await fetch('/api/health');
+                if (response.ok) {
+                    result.className = 'test-result success';
+                    result.innerHTML = '✓ API connection successful';
+                    return true;
+                } else {
+                    result.className = 'test-result error';
+                    result.innerHTML = '✗ API returned error: ' + response.status;
+                    return false;
+                }
+            } catch (error) {
+                result.className = 'test-result error';
+                result.innerHTML = '✗ API connection failed: ' + error.message;
+                return false;
+            }
+        }
+
+        // Test 3: Database Connection
+        async function testDB() {
+            const result = document.getElementById('dbTest');
+            try {
+                const response = await fetch('/api/health/db');
+                if (response.ok) {
+                    const data = await response.json();
+                    result.className = 'test-result success';
+                    result.innerHTML = '✓ Database connection successful: ' + data.message;
+                    return true;
+                } else {
+                    result.className = 'test-result error';
+                    result.innerHTML = '✗ Database connection failed';
+                    return false;
+                }
+            } catch (error) {
+                result.className = 'test-result error';
+                result.innerHTML = '✗ Database test failed: ' + error.message;
+                return false;
+            }
+        }
+
+        // Test 4: Authentication
+        async function testAuth() {
+            const result = document.getElementById('authTest');
+            result.className = 'test-result info';
+            result.innerHTML = 'Testing authentication...';
+
+            try {
+                // Test registration
+                const testUser = {
+                    name: 'Test User',
+                    email: 'test@example.com',
+                    password: 'password123',
+                    phone: '1234567890',
+                    role: 'user'
+                };
+
+                const registerResponse = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testUser)
+                });
+
+                if (registerResponse.ok || registerResponse.status === 400) {
+                    // 400 might mean user already exists, which is fine for testing
+                    // Test login
+                    const loginResponse = await fetch('/api/auth/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            email: testUser.email,
+                            password: testUser.password,
+                            role: testUser.role
+                        })
+                    });
+
+                    if (loginResponse.ok) {
+                        result.className = 'test-result success';
+                        result.innerHTML = '✓ Authentication system working correctly';
+                        return true;
+                    } else {
+                        const loginData = await loginResponse.json();
+                        result.className = 'test-result error';
+                        result.innerHTML = '✗ Login failed: ' + loginData.message;
+                        return false;
+                    }
+                } else {
+                    result.className = 'test-result error';
+                    result.innerHTML = '✗ Registration test failed';
+                    return false;
+                }
+            } catch (error) {
+                result.className = 'test-result error';
+                result.innerHTML = '✗ Authentication test failed: ' + error.message;
+                return false;
+            }
+        }
+
+        // Overall Status
+        async function checkOverallStatus() {
+            const tests = [
+                testFrontend(),
+                await testAPI(),
+                await testDB()
+            ];
+
+            const passedTests = tests.filter(test => test).length;
+            const totalTests = tests.length;
+
+            const result = document.getElementById('overallStatus');
+            if (passedTests === totalTests) {
+                result.className = 'test-result success';
+                result.innerHTML = `✓ All systems operational (${passedTests}/${totalTests} tests passed)`;
+            } else {
+                result.className = 'test-result error';
+                result.innerHTML = `⚠ Some issues detected (${passedTests}/${totalTests} tests passed)`;
+            }
+        }
+
+        // Run tests on page load
+        window.addEventListener('load', () => {
+            setTimeout(checkOverallStatus, 1000);
+        });
+    </script>
+</body>
+</html>

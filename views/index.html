@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FixItNow - All Services at One Place</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/main.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="fas fa-tools me-2"></i>FixItNow
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#services">Services</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#how-it-works">How It Works</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#about">About</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/login">Login</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-outline-light ms-2" href="/register">Sign Up</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero bg-primary text-white py-5 mt-5 position-relative">
+        <div class="hero-pattern"></div>
+        <div class="container position-relative">
+            <div class="row align-items-center min-vh-75">
+                <div class="col-lg-6">
+                    <div class="hero-content">
+                        <h1 class="display-3 fw-bold mb-4 hero-title">Find Trusted Home Service <span class="text-warning">Professionals</span></h1>
+                        <p class="lead mb-4 hero-subtitle">Connect with verified local experts for all your home needs. From plumbing to painting, we've got you covered with quality professionals you can trust.</p>
+                        
+                        <!-- Quick Stats -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-4 text-center">
+                                <div class="stat-number h3 mb-0">500+</div>
+                                <small class="opacity-75">Professionals</small>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="stat-number h3 mb-0">10K+</div>
+                                <small class="opacity-75">Jobs Done</small>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="stat-number h3 mb-0">4.9★</div>
+                                <small class="opacity-75">Rating</small>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex flex-wrap gap-3">
+                            <a href="/register" class="btn btn-warning btn-lg px-4 py-3 fw-bold">
+                                <i class="fas fa-rocket me-2"></i>Get Started Free
+                            </a>
+                            <a href="#services" class="btn btn-outline-light btn-lg px-4 py-3">
+                                <i class="fas fa-search me-2"></i>Browse Services
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="hero-visual text-center position-relative">
+                        <div class="service-icons-container">
+                            <div class="service-icon-float" style="--delay: 0s;">
+                                <i class="fas fa-wrench fa-2x text-warning"></i>
+                            </div>
+                            <div class="service-icon-float" style="--delay: 0.5s;">
+                                <i class="fas fa-paint-roller fa-2x text-info"></i>
+                            </div>
+                            <div class="service-icon-float" style="--delay: 1s;">
+                                <i class="fas fa-bolt fa-2x text-warning"></i>
+                            </div>
+                            <div class="service-icon-float" style="--delay: 1.5s;">
+                                <i class="fas fa-hammer fa-2x text-danger"></i>
+                            </div>
+                            <div class="service-icon-float" style="--delay: 2s;">
+                                <i class="fas fa-broom fa-2x text-success"></i>
+                            </div>
+                        </div>
+                        <div class="hero-main-icon">
+                            <i class="fas fa-home display-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="py-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 mx-auto text-center mb-5">
+                    <h2 class="fw-bold mb-3">Our Services</h2>
+                    <p class="text-muted">Choose from a wide range of home services provided by verified professionals</p>
+                </div>
+            </div>
+            <div class="row g-4" id="service-categories">
+                <!-- Service categories -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="service-card h-100 p-4 border rounded-3 shadow-sm hover-lift">
+                        <div class="service-icon text-primary mb-3">
+                            <i class="fas fa-wrench fa-3x"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Plumbing</h4>
+                        <p class="text-muted mb-3">Expert plumbing services including repairs, installations, and emergency fixes.</p>
+                        <ul class="list-unstyled text-muted small mb-3">
+                            <li><i class="fas fa-check text-success me-2"></i>Leak repairs</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Pipe installation</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Emergency service</li>
+                        </ul>
+                        <a href="/register?role=user&service=plumbing" class="btn btn-outline-primary">Book Now</a>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="service-card h-100 p-4 border rounded-3 shadow-sm hover-lift">
+                        <div class="service-icon text-warning mb-3">
+                            <i class="fas fa-bolt fa-3x"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Electrical</h4>
+                        <p class="text-muted mb-3">Licensed electricians for all your electrical needs and safety requirements.</p>
+                        <ul class="list-unstyled text-muted small mb-3">
+                            <li><i class="fas fa-check text-success me-2"></i>Wiring & outlets</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Light fixtures</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Safety inspections</li>
+                        </ul>
+                        <a href="/register?role=user&service=electrical" class="btn btn-outline-primary">Book Now</a>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="service-card h-100 p-4 border rounded-3 shadow-sm hover-lift">
+                        <div class="service-icon text-success mb-3">
+                            <i class="fas fa-paint-roller fa-3x"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Painting</h4>
+                        <p class="text-muted mb-3">Professional painters for interior and exterior painting projects.</p>
+                        <ul class="list-unstyled text-muted small mb-3">
+                            <li><i class="fas fa-check text-success me-2"></i>Interior painting</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Exterior painting</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Color consultation</li>
+                        </ul>
+                        <a href="/register?role=user&service=painting" class="btn btn-outline-primary">Book Now</a>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="service-card h-100 p-4 border rounded-3 shadow-sm hover-lift">
+                        <div class="service-icon text-info mb-3">
+                            <i class="fas fa-broom fa-3x"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Cleaning</h4>
+                        <p class="text-muted mb-3">Thorough cleaning services for homes and offices by trusted professionals.</p>
+                        <ul class="list-unstyled text-muted small mb-3">
+                            <li><i class="fas fa-check text-success me-2"></i>Deep cleaning</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Regular maintenance</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Move-in/out cleaning</li>
+                        </ul>
+                        <a href="/register?role=user&service=cleaning" class="btn btn-outline-primary">Book Now</a>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="service-card h-100 p-4 border rounded-3 shadow-sm hover-lift">
+                        <div class="service-icon text-danger mb-3">
+                            <i class="fas fa-hammer fa-3x"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Handyman</h4>
+                        <p class="text-muted mb-3">General repair and maintenance services for all your home improvement needs.</p>
+                        <ul class="list-unstyled text-muted small mb-3">
+                            <li><i class="fas fa-check text-success me-2"></i>Furniture assembly</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Small repairs</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Installation services</li>
+                        </ul>
+                        <a href="/register?role=user&service=handyman" class="btn btn-outline-primary">Book Now</a>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="service-card h-100 p-4 border rounded-3 shadow-sm hover-lift">
+                        <div class="service-icon text-dark mb-3">
+                            <i class="fas fa-snowflake fa-3x"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">HVAC</h4>
+                        <p class="text-muted mb-3">Heating, ventilation, and air conditioning services by certified technicians.</p>
+                        <ul class="list-unstyled text-muted small mb-3">
+                            <li><i class="fas fa-check text-success me-2"></i>AC repair & installation</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Heating systems</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Maintenance plans</li>
+                        </ul>
+                        <a href="/register?role=user&service=hvac" class="btn btn-outline-primary">Book Now</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="py-5 bg-light">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 mx-auto text-center mb-5">
+                    <h2 class="fw-bold mb-3">How It Works</h2>
+                    <p class="text-muted">Simple steps to get your home service needs fulfilled</p>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4 text-center">
+                    <div class="step-icon bg-primary text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                        <i class="fas fa-search fa-2x"></i>
+                    </div>
+                    <h4>1. Browse Services</h4>
+                    <p class="text-muted">Search for the service you need and browse profiles of verified professionals in your area.</p>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="step-icon bg-primary text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                        <i class="fas fa-calendar-check fa-2x"></i>
+                    </div>
+                    <h4>2. Book & Schedule</h4>
+                    <p class="text-muted">Choose your preferred date and time, provide job details, and confirm your booking.</p>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="step-icon bg-primary text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                        <i class="fas fa-thumbs-up fa-2x"></i>
+                    </div>
+                    <h4>3. Get It Done</h4>
+                    <p class="text-muted">Professional arrives on time, completes the work, and you can rate and review the service.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="py-5">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3 text-center">
+                    <div class="feature-card p-4">
+                        <i class="fas fa-shield-alt fa-3x text-primary mb-3"></i>
+                        <h5>Verified Professionals</h5>
+                        <p class="text-muted">All service providers are background checked and verified.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3 text-center">
+                    <div class="feature-card p-4">
+                        <i class="fas fa-clock fa-3x text-primary mb-3"></i>
+                        <h5>24/7 Support</h5>
+                        <p class="text-muted">Round-the-clock customer support for all your queries.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3 text-center">
+                    <div class="feature-card p-4">
+                        <i class="fas fa-money-bill-wave fa-3x text-primary mb-3"></i>
+                        <h5>Fair Pricing</h5>
+                        <p class="text-muted">Transparent pricing with no hidden charges.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3 text-center">
+                    <div class="feature-card p-4">
+                        <i class="fas fa-star fa-3x text-primary mb-3"></i>
+                        <h5>Quality Guaranteed</h5>
+                        <p class="text-muted">100% satisfaction guarantee on all services.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-5 bg-primary text-white">
+        <div class="container text-center">
+            <h2 class="fw-bold mb-3">Ready to Get Started?</h2>
+            <p class="lead mb-4">Join thousands of satisfied customers who trust FixItNow for their home service needs.</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="/register?role=user" class="btn btn-light btn-lg">Find Services</a>
+                <a href="/register?role=provider" class="btn btn-outline-light btn-lg">Become a Provider</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="py-5 bg-light">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 mx-auto text-center mb-5">
+                    <h2 class="fw-bold mb-3">What Our Customers Say</h2>
+                    <p class="text-muted">Real reviews from satisfied customers across the country</p>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="testimonial-card h-100 p-4 bg-white rounded-3 shadow-sm text-dark">
+                        <div class="stars mb-3">
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                        </div>
+                        <p class="mb-3 text-dark">"Amazing service! The plumber arrived on time, was very professional, and fixed our leak quickly. Will definitely use FixItNow again!"</p>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar bg-primary text-white rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-0 text-dark">Sarah Johnson</h6>
+                                <small class="text-muted">Homeowner, Austin TX</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="testimonial-card h-100 p-4 bg-white rounded-3 shadow-sm text-dark">
+                        <div class="stars mb-3">
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                        </div>
+                        <p class="mb-3 text-dark">"Found an excellent electrician through FixItNow. Great pricing, quality work, and the booking process was so easy!"</p>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar bg-success text-white rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-0 text-dark">Mike Chen</h6>
+                                <small class="text-muted">Business Owner, Seattle WA</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="testimonial-card h-100 p-4 bg-white rounded-3 shadow-sm text-dark">
+                        <div class="stars mb-3">
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                            <i class="fas fa-star text-warning"></i>
+                        </div>
+                        <p class="mb-3 text-dark">"The cleaning service was outstanding! Professional, thorough, and attention to detail was incredible. Highly recommend!"</p>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar bg-info text-white rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-0 text-dark">Emma Davis</h6>
+                                <small class="text-muted">Apartment Resident, NYC</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white py-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-4 mb-4">
+                    <h5 class="fw-bold mb-3 text-white">
+                        <i class="fas fa-tools me-2"></i>FixItNow
+                    </h5>
+                    <p class="text-light">Your trusted platform for finding reliable home service professionals. Quality work, fair prices, guaranteed satisfaction.</p>
+                </div>
+                <div class="col-lg-2 col-md-6 mb-4">
+                    <h6 class="fw-bold mb-3 text-white">Services</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#" class="text-light text-decoration-none hover-primary">Plumbing</a></li>
+                        <li><a href="#" class="text-light text-decoration-none hover-primary">Electrical</a></li>
+                        <li><a href="#" class="text-light text-decoration-none hover-primary">Carpentry</a></li>
+                        <li><a href="#" class="text-light text-decoration-none hover-primary">Cleaning</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-2 col-md-6 mb-4">
+                    <h6 class="fw-bold mb-3 text-white">Company</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#" class="text-light text-decoration-none hover-primary">About Us</a></li>
+                        <li><a href="#" class="text-light text-decoration-none hover-primary">Contact</a></li>
+                        <li><a href="#" class="text-light text-decoration-none hover-primary">Privacy</a></li>
+                        <li><a href="#" class="text-light text-decoration-none hover-primary">Terms</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 mb-4">
+                    <h6 class="fw-bold mb-3 text-white">Contact Info</h6>
+                    <p class="text-light mb-2">
+                        <i class="fas fa-envelope me-2"></i>
+                        support@fixitnow.com
+                    </p>
+                    <p class="text-light mb-2">
+                        <i class="fas fa-phone me-2"></i>
+                        +1 (555) 123-4567
+                    </p>
+                    <div class="social-links mt-3">
+                        <a href="#" class="text-light me-3 hover-primary"><i class="fab fa-facebook-f fa-lg"></i></a>
+                        <a href="#" class="text-light me-3 hover-primary"><i class="fab fa-twitter fa-lg"></i></a>
+                        <a href="#" class="text-light me-3 hover-primary"><i class="fab fa-instagram fa-lg"></i></a>
+                        <a href="#" class="text-light me-3 hover-primary"><i class="fab fa-linkedin-in fa-lg"></i></a>
+                    </div>
+                </div>
+            </div>
+            <hr class="my-4 border-secondary">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="text-light mb-0">&copy; 2025 FixItNow. All rights reserved.</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="text-light mb-0">Made with <i class="fas fa-heart text-danger"></i> for better homes</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/main.js"></script>
+</body>
+</html>

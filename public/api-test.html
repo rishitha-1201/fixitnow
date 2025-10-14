@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Provider API Test</title>
+    <style>
+        body { padding: 20px; font-family: Arial, sans-serif; }
+        .result { background: #f5f5f5; padding: 10px; margin: 10px 0; border-radius: 5px; white-space: pre-wrap; }
+        .error { background: #ffe6e6; }
+        .success { background: #e6ffe6; }
+    </style>
+</head>
+<body>
+    <h2>Provider API Test</h2>
+    <p>This tests the pending requests API with current authentication</p>
+    
+    <button onclick="testAPI()" style="padding: 10px 20px; font-size: 16px;">Test Pending Requests API</button>
+    <button onclick="clearResults()" style="padding: 10px 20px; font-size: 16px;">Clear</button>
+    
+    <div id="results"></div>
+    
+    <script>
+        function addResult(message, isError = false) {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `result ${isError ? 'error' : 'success'}`;
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            results.appendChild(div);
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        async function testAPI() {
+            addResult('Starting API test...');
+            
+            // Check authentication
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const token = localStorage.getItem('token');
+            
+            addResult(`User in localStorage: ${JSON.stringify(user)}`);
+            addResult(`Token exists: ${!!token}`);
+            addResult(`User role: ${user.role}`);
+            addResult(`User ID: ${user._id || user.id}`);
+            
+            if (!token) {
+                addResult('ERROR: No authentication token found. Please login first.', true);
+                return;
+            }
+            
+            try {
+                addResult('Making API call to /api/providers/bookings?status=pending&limit=4');
+                
+                const response = await fetch('/api/providers/bookings?status=pending&limit=4', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                addResult(`API Response Status: ${response.status}`);
+                addResult(`API Response OK: ${response.ok}`);
+                
+                const data = await response.json();
+                addResult(`API Response Data: ${JSON.stringify(data, null, 2)}`);
+                
+                if (data.success) {
+                    addResult(`SUCCESS: Got ${data.bookings?.length || 0} bookings`);
+                    
+                    if (data.bookings && data.bookings.length > 0) {
+                        data.bookings.forEach((booking, index) => {
+                            addResult(`Booking ${index + 1}: 
+                                ID: ${booking._id}
+                                Status: ${booking.status}
+                                Provider: ${booking.provider || 'None'}
+                                Service: ${booking.service?.name || 'Unknown'}
+                                Customer: ${booking.customer?.firstName} ${booking.customer?.lastName}`);
+                        });
+                    } else {
+                        addResult('No bookings returned from API');
+                    }
+                } else {
+                    addResult(`ERROR: API returned success=false: ${data.message}`, true);
+                }
+                
+            } catch (error) {
+                addResult(`ERROR: ${error.message}`, true);
+            }
+        }
+        
+        // Auto test on page load if authenticated
+        window.addEventListener('load', () => {
+            const token = localStorage.getItem('token');
+            if (token) {
+                addResult('Page loaded with authentication. Ready to test.');
+            } else {
+                addResult('Page loaded WITHOUT authentication. Please login first.', true);
+            }
+        });
+    </script>
+</body>
+</html>

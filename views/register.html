@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - FixItNow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/auth.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container-fluid">
+        <div class="row min-vh-100">
+            <!-- Left Side - Branding -->
+            <div class="col-lg-6 d-none d-lg-flex bg-primary text-white align-items-center">
+                <div class="w-100 text-center p-5">
+                    <h1 class="display-4 fw-bold mb-4">
+                        <i class="fas fa-tools me-3"></i>FixItNow
+                    </h1>
+                    <p class="lead mb-4">Join our community of service providers and customers</p>
+                    <div class="row g-4 mt-5">
+                        <div class="col-6 text-center">
+                            <div class="bg-white bg-opacity-10 rounded p-4">
+                                <i class="fas fa-users fa-3x mb-3"></i>
+                                <h4>10,000+</h4>
+                                <p class="mb-0">Happy Customers</p>
+                            </div>
+                        </div>
+                        <div class="col-6 text-center">
+                            <div class="bg-white bg-opacity-10 rounded p-4">
+                                <i class="fas fa-tools fa-3x mb-3"></i>
+                                <h4>5,000+</h4>
+                                <p class="mb-0">Service Providers</p>
+                            </div>
+                        </div>
+                        <div class="col-6 text-center">
+                            <div class="bg-white bg-opacity-10 rounded p-4">
+                                <i class="fas fa-handshake fa-3x mb-3"></i>
+                                <h4>50,000+</h4>
+                                <p class="mb-0">Services Completed</p>
+                            </div>
+                        </div>
+                        <div class="col-6 text-center">
+                            <div class="bg-white bg-opacity-10 rounded p-4">
+                                <i class="fas fa-star fa-3x mb-3"></i>
+                                <h4>4.8/5</h4>
+                                <p class="mb-0">Average Rating</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side - Register Form -->
+            <div class="col-lg-6 d-flex align-items-center">
+                <div class="w-100 p-5">
+                    <div class="auth-form mx-auto" style="max-width: 450px;">
+                        <div class="text-center mb-4">
+                            <h2 class="fw-bold text-primary">Create Account</h2>
+                            <p class="text-muted">Join FixItNow today</p>
+                        </div>
+
+                        <!-- Role Selection -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">I want to:</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="role" id="user" value="user" checked>
+                                    <label class="btn btn-outline-primary w-100 py-3" for="user">
+                                        <i class="fas fa-user d-block mb-2"></i>
+                                        <strong>Find Services</strong>
+                                        <small class="d-block text-muted">Book home services</small>
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="role" id="provider" value="provider">
+                                    <label class="btn btn-outline-success w-100 py-3" for="provider">
+                                        <i class="fas fa-wrench d-block mb-2"></i>
+                                        <strong>Provide Services</strong>
+                                        <small class="d-block text-muted">Offer your skills</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="alert-container"></div>
+
+                        <form id="registerForm">
+                            <div class="row g-3 mb-3">
+                                <div class="col-6">
+                                    <label for="firstName" class="form-label">First Name</label>
+                                    <input type="text" class="form-control" id="firstName" name="firstName" required>
+                                </div>
+                                <div class="col-6">
+                                    <label for="lastName" class="form-label">Last Name</label>
+                                    <input type="text" class="form-control" id="lastName" name="lastName" required>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email Address</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                    <input type="email" class="form-control" id="email" name="email" required>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="phone" class="form-label">Phone Number</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                                    <input type="tel" class="form-control" id="phone" name="phone" required>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Password</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                    <input type="password" class="form-control" id="password" name="password" required>
+                                    <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">
+                                    Password must contain at least 6 characters with uppercase, lowercase, and number.
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="confirmPassword" class="form-label">Confirm Password</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                    <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" required>
+                                </div>
+                            </div>
+
+                            <!-- Address Section -->
+                            <div class="mb-3">
+                                <label class="form-label">Address (Optional)</label>
+                                <div class="row g-2">
+                                    <div class="col-12">
+                                        <input type="text" class="form-control" id="street" name="address.street" placeholder="Street Address">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="text" class="form-control" id="city" name="address.city" placeholder="City">
+                                    </div>
+                                    <div class="col-3">
+                                        <input type="text" class="form-control" id="state" name="address.state" placeholder="State">
+                                    </div>
+                                    <div class="col-3">
+                                        <input type="text" class="form-control" id="zipCode" name="address.zipCode" placeholder="ZIP">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="agreeTerms" required>
+                                    <label class="form-check-label" for="agreeTerms">
+                                        I agree to the <a href="#" class="text-decoration-none">Terms of Service</a> 
+                                        and <a href="#" class="text-decoration-none">Privacy Policy</a>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-2 mb-3" id="registerBtn">
+                                <i class="fas fa-user-plus me-2"></i>Create Account
+                            </button>
+                        </form>
+
+                        <div class="text-center">
+                            <p class="text-muted">Already have an account? 
+                                <a href="/login" class="text-decoration-none fw-bold">Sign in here</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/auth.js"></script>
+</body>
+</html>

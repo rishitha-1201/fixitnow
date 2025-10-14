@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard - FixItNow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="css/main.css" rel="stylesheet">
+    <link href="css/dashboard.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-wrapper">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-brand">
+                <h4><i class="fas fa-tools me-2"></i>FixItNow</h4>
+            </div>
+            
+            <ul class="sidebar-nav">
+                <li class="sidebar-nav-item">
+                    <a href="#" class="sidebar-nav-link active">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" class="sidebar-nav-link" id="findServicesBtn">
+                        <i class="fas fa-search"></i>
+                        <span>Find Services</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" class="sidebar-nav-link" onclick="userDashboard.loadMyBookings()">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>My Bookings</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" class="sidebar-nav-link">
+                        <i class="fas fa-star"></i>
+                        <span>My Reviews</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" class="sidebar-nav-link">
+                        <i class="fas fa-user"></i>
+                        <span>Profile</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="#" class="sidebar-nav-link">
+                        <i class="fas fa-cog"></i>
+                        <span>Settings</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item mt-auto">
+                    <a href="#" class="sidebar-nav-link logout-btn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Navbar -->
+            <div class="top-navbar">
+                <button class="navbar-toggle" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="navbar-user">
+                    <div class="user-info">
+                        <h6 id="userName">Loading...</h6>
+                        <small id="userEmail" class="text-muted">Loading...</small>
+                    </div>
+                    <div class="user-avatar" id="userAvatar">U</div>
+                </div>
+            </div>
+
+            <!-- Dashboard Content -->
+            <div class="dashboard-content">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <h1 class="page-title">Dashboard</h1>
+                    <p class="page-breadcrumb">Welcome back! Here's what's happening with your services.</p>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <div class="stat-value" id="totalBookings">0</div>
+                        <div class="stat-label">Total Bookings</div>
+                        <div class="stat-change positive">
+                            <i class="fas fa-arrow-up"></i> +12% this month
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card warning">
+                        <div class="stat-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-value" id="activeBookings">0</div>
+                        <div class="stat-label">Active Bookings</div>
+                        <div class="stat-change positive">
+                            <i class="fas fa-arrow-up"></i> +3 this week
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card success">
+                        <div class="stat-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-value" id="completedBookings">0</div>
+                        <div class="stat-label">Completed Services</div>
+                        <div class="stat-change positive">
+                            <i class="fas fa-arrow-up"></i> +8% this month
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card danger">
+                        <div class="stat-icon">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="stat-value" id="totalSpent">$0</div>
+                        <div class="stat-label">Total Spent</div>
+                        <div class="stat-change positive">
+                            <i class="fas fa-arrow-up"></i> +$250 this month
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Grid -->
+                <div class="dashboard-grid">
+                    <!-- Recent Bookings -->
+                    <div class="dashboard-card">
+                        <div class="card-header-custom">
+                            <h5>Recent Bookings</h5>
+                        </div>
+                        <div class="card-body-custom">
+                            <div id="recentBookings">
+                                <div class="text-center py-4">
+                                    <div class="loading-spinner-large"></div>
+                                    <p class="text-muted mt-2">Loading bookings...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="dashboard-card">
+                        <div class="card-header-custom">
+                            <h5>Recent Activity</h5>
+                        </div>
+                        <div class="card-body-custom">
+                            <div class="recent-activity" id="recentActivity">
+                                <div class="text-center py-4">
+                                    <div class="loading-spinner-large"></div>
+                                    <p class="text-muted mt-2">Loading activity...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="dashboard-card">
+                    <div class="card-header-custom">
+                        <h5>Quick Actions</h5>
+                    </div>
+                    <div class="card-body-custom">
+                        <div class="quick-actions">
+                            <a href="#" class="action-btn" id="quickFindServicesBtn">
+                                <i class="fas fa-search"></i>
+                                <h6>Find Services</h6>
+                            </a>
+                            <a href="#" class="action-btn" id="quickBookServiceBtn">
+                                <i class="fas fa-calendar-plus"></i>
+                                <h6>Book Service</h6>
+                            </a>
+                            <a href="#" class="action-btn" id="quickViewBookingsBtn" onclick="userDashboard.loadMyBookings()">
+                                <i class="fas fa-calendar-alt"></i>
+                                <h6>View Bookings</h6>
+                            </a>
+                            <a href="#" class="action-btn">
+                                <i class="fas fa-star"></i>
+                                <h6>Leave Review</h6>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Available Services -->
+                <div class="dashboard-card">
+                    <div class="card-header-custom">
+                        <h5>Available Services</h5>
+                    </div>
+                    <div class="card-body-custom">
+                        <div class="row" id="availableServices">
+                            <div class="col-12 text-center py-4">
+                                <div class="loading-spinner-large"></div>
+                                <p class="text-muted mt-2">Loading services...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Bookings -->
+                <div class="dashboard-card">
+                    <div class="card-header-custom">
+                        <h5>Recent Bookings</h5>
+                        <a href="#" class="view-all-link" onclick="userDashboard.loadMyBookings()">View All</a>
+                    </div>
+                    <div class="card-body-custom">
+                        <div id="recentBookings">
+                            <div class="col-12 text-center py-4">
+                                <div class="loading-spinner-large"></div>
+                                <p class="text-muted mt-2">Loading recent bookings...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Find Services Modal -->
+    <div class="modal fade" id="servicesModal" tabindex="-1" aria-labelledby="servicesModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="servicesModalLabel">
+                        <i class="fas fa-search me-2"></i>Find Services
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Search and Filters -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="serviceSearch" class="form-label">Search Services</label>
+                                <input type="text" class="form-control" id="serviceSearch" placeholder="Search for services...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="categoryFilter" class="form-label">Category</label>
+                                <select class="form-select" id="categoryFilter">
+                                    <option value="">All Categories</option>
+                                    <option value="plumbing">Plumbing</option>
+                                    <option value="electrical">Electrical</option>
+                                    <option value="cleaning">Cleaning</option>
+                                    <option value="painting">Painting</option>
+                                    <option value="carpentry">Carpentry</option>
+                                    <option value="hvac">HVAC</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="priceFilter" class="form-label">Price Range</label>
+                                <select class="form-select" id="priceFilter">
+                                    <option value="">All Prices</option>
+                                    <option value="0-50">$0 - $50</option>
+                                    <option value="50-100">$50 - $100</option>
+                                    <option value="100-200">$100 - $200</option>
+                                    <option value="200+">$200+</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="button" class="btn btn-primary w-100" onclick="userDashboard.applyServiceFilters()">
+                                    <i class="fas fa-search me-1"></i>Search
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Services Grid -->
+                    <div class="row" id="servicesGrid">
+                        <div class="col-12 text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="text-muted mt-2">Loading services...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Bookings Modal -->
+    <div class="modal fade" id="myBookingsModal" tabindex="-1" aria-labelledby="myBookingsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="myBookingsModalLabel">
+                        <i class="fas fa-calendar-alt me-2"></i>My Bookings
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text" class="form-control" id="bookingSearchInput" 
+                                       placeholder="Search by service name, ID, or address...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="bookingStatusFilter">
+                                <option value="">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="ongoing">In Progress</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="button" class="btn btn-outline-primary w-100" onclick="userDashboard.applyBookingFilters()">
+                                <i class="fas fa-filter me-1"></i>Apply Filters
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Status Summary -->
+                    <div class="row mb-4" id="bookingStatusSummary">
+                        <!-- Status counts will be populated here -->
+                    </div>
+                    
+                    <!-- Bookings List -->
+                    <div id="myBookingsContent">
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="text-muted mt-2">Loading your bookings...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="userDashboard.loadMyBookings()">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/user-dashboard.js"></script>
+</body>
+</html>
