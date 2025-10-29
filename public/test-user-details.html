@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Details Test - FixItNow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-4">
+        <h2>User Details API Test</h2>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Sarah Johnson Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-primary mb-3" onclick="testSarahDetails()">Load Sarah's Details</button>
+                        <div id="sarahResult"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Debug Console</h5>
+                    </div>
+                    <div class="card-body">
+                        <pre id="debugLog" style="height: 400px; overflow-y: auto; background: #f8f9fa; padding: 10px; font-size: 12px;"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        const app = new FixItNow();
+        let originalConsoleLog = console.log;
+        
+        // Capture console.log for debugging
+        console.log = function(...args) {
+            originalConsoleLog.apply(console, args);
+            const debugLog = document.getElementById('debugLog');
+            if (debugLog) {
+                debugLog.textContent += args.join(' ') + '\n';
+                debugLog.scrollTop = debugLog.scrollHeight;
+            }
+        };
+        
+        async function testSarahDetails() {
+            const resultEl = document.getElementById('sarahResult');
+            console.log('=== Testing Sarah Details ===');
+            
+            try {
+                // Sarah's ID from our tests
+                const sarahId = '68d4147e91c32f0b68cf71fa';
+                
+                console.log('Making API call to /admin/users/' + sarahId);
+                const response = await app.apiCall('/admin/users/' + sarahId);
+                
+                console.log('Response received:', response);
+                console.log('Response status:', response.status);
+                console.log('Response ok:', response.ok);
+                
+                if (response.ok && response.data) {
+                    console.log('✅ Success!');
+                    console.log('User data:', response.data.user ? 'Found' : 'Missing');
+                    console.log('Bookings data:', response.data.bookings ? response.data.bookings.length + ' bookings' : 'Missing');
+                    
+                    if (response.data.bookings && response.data.bookings.length > 0) {
+                        console.log('First booking details:');
+                        console.log('- Service:', response.data.bookings[0].service?.name);
+                        console.log('- Status:', response.data.bookings[0].status);
+                        console.log('- Date:', response.data.bookings[0].scheduledDate);
+                        console.log('- Amount:', response.data.bookings[0].pricing?.totalAmount);
+                    }
+                    
+                    resultEl.innerHTML = `
+                        <div class="alert alert-success">
+                            <h6>✅ API Response Successful</h6>
+                            <p><strong>User:</strong> ${response.data.user?.firstName} ${response.data.user?.lastName}</p>
+                            <p><strong>Email:</strong> ${response.data.user?.email}</p>
+                            <p><strong>Bookings:</strong> ${response.data.bookings?.length || 0} found</p>
+                            ${response.data.bookings?.length > 0 ? 
+                                `<p><strong>Latest Booking:</strong> ${response.data.bookings[0].service?.name} - ${response.data.bookings[0].status}</p>` : 
+                                '<p><strong>No bookings found</strong></p>'
+                            }
+                        </div>
+                    `;
+                } else {
+                    console.log('❌ Failed:', response);
+                    resultEl.innerHTML = `
+                        <div class="alert alert-danger">
+                            <h6>❌ API Call Failed</h6>
+                            <p>Status: ${response.status}</p>
+                            <p>Message: ${response.data?.message || 'Unknown error'}</p>
+                        </div>
+                    `;
+                }
+                
+            } catch (error) {
+                console.log('❌ Error:', error);
+                resultEl.innerHTML = `
+                    <div class="alert alert-danger">
+                        <h6>❌ Error</h6>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Check authentication status on load
+        window.addEventListener('load', () => {
+            if (app.isAuthenticated()) {
+                console.log('✅ Already authenticated as:', app.user?.email, '(' + app.user?.role + ')');
+            } else {
+                console.log('❌ Not authenticated - please login first');
+                document.getElementById('sarahResult').innerHTML = `
+                    <div class="alert alert-warning">
+                        <p>Please <a href="/quick-admin-login.html">login as admin</a> first</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

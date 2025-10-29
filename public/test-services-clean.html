@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Services API</title>
+</head>
+<body>
+    <h1>Test Services Without Duplicates</h1>
+    <div id="services-list">
+        <p>Loading services...</p>
+    </div>
+
+    <script>
+        async function loadServices() {
+            try {
+                const response = await fetch('/api/services');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const services = data.services || data.data || [];
+                    const container = document.getElementById('services-list');
+                    
+                    if (services.length === 0) {
+                        container.innerHTML = '<p>No services found.</p>';
+                        return;
+                    }
+                    
+                    let html = `<h3>Available Services (${services.length})</h3><ul>`;
+                    services.forEach((service, index) => {
+                        html += `
+                            <li>
+                                <strong>${service.name}</strong> - $${service.basePrice || service.price || 'N/A'}
+                                <br><small>Category: ${service.category}</small>
+                            </li>
+                        `;
+                    });
+                    html += '</ul>';
+                    
+                    container.innerHTML = html;
+                    
+                    console.log('✅ Services loaded successfully:', services);
+                    
+                    // Check for duplicates
+                    const serviceNames = services.map(s => s.name);
+                    const duplicates = serviceNames.filter((name, index) => serviceNames.indexOf(name) !== index);
+                    
+                    if (duplicates.length === 0) {
+                        console.log('✅ No duplicate services found!');
+                        document.body.style.backgroundColor = '#d4edda';
+                    } else {
+                        console.log('❌ Duplicate services still exist:', duplicates);
+                        document.body.style.backgroundColor = '#f8d7da';
+                    }
+                } else {
+                    document.getElementById('services-list').innerHTML = '<p>Failed to load services.</p>';
+                }
+            } catch (error) {
+                console.error('❌ Error loading services:', error);
+                document.getElementById('services-list').innerHTML = '<p>Error loading services.</p>';
+            }
+        }
+
+        // Auto load on page load
+        window.onload = function() {
+            console.log('🔄 Loading services...');
+            loadServices();
+        };
+    </script>
+</body>
+</html>

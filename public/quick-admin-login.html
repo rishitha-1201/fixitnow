@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Admin Login - FixItNow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card { 
+            background: white; 
+            padding: 2rem; 
+            border-radius: 15px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+        .btn-admin { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            border: none; 
+            color: white; 
+        }
+        .btn-admin:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3); 
+        }
+        .debug-info {
+            font-family: monospace;
+            font-size: 12px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h3 class="text-center mb-4">Quick Admin Login</h3>
+        <button class="btn btn-admin w-100 mb-3" onclick="loginAsAdmin()">Login as Admin</button>
+        <button class="btn btn-success w-100 mb-3" onclick="goToAdminDashboard()">Go to Admin Dashboard</button>
+        
+        <div class="debug-info" id="debugInfo">
+            Ready to test admin functionality...
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        const app = new FixItNow();
+        
+        async function loginAsAdmin() {
+            const debugEl = document.getElementById('debugInfo');
+            
+            try {
+                debugEl.innerHTML = 'Logging in as admin...';
+                
+                const response = await app.apiCall('/auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        email: 'admin@fixitnow.com',
+                        password: 'admin123'
+                    })
+                });
+                
+                if (response.ok) {
+                    debugEl.innerHTML = `✅ Login successful!<br>
+                        User: ${response.data.user.name || response.data.user.email}<br>
+                        Role: ${response.data.user.role}<br>
+                        Token: ${response.data.token ? 'Received' : 'Missing'}`;
+                        
+                    // Store token and user data
+                    app.token = response.data.token;
+                    app.user = response.data.user;
+                    localStorage.setItem('token', app.token);
+                    localStorage.setItem('user', JSON.stringify(app.user));
+                    
+                } else {
+                    debugEl.innerHTML = `❌ Login failed: ${response.data?.message || 'Unknown error'}`;
+                }
+            } catch (error) {
+                debugEl.innerHTML = `❌ Login error: ${error.message}`;
+            }
+        }
+        
+        function goToAdminDashboard() {
+            if (app.isAuthenticated() && app.hasRole('admin')) {
+                window.location.href = '/admin-dashboard.html';
+            } else {
+                alert('Please login as admin first');
+            }
+        }
+        
+        // Auto-load if already logged in
+        window.addEventListener('load', () => {
+            if (app.isAuthenticated()) {
+                document.getElementById('debugInfo').innerHTML = `Already logged in as: ${app.user?.email || 'Unknown'} (${app.user?.role || 'Unknown role'})`;
+            }
+        });
+    </script>
+</body>
+</html>

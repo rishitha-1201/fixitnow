@@ -7,7 +7,8 @@ const {
     cancelBooking,
     submitReview,
     getUserProfile,
-    updateUserProfile
+    updateUserProfile,
+    trackService
 } = require('../controllers/userController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -34,11 +35,16 @@ router.use(authorize('user'));
 
 // Routes
 router.get('/dashboard', getUserDashboard);
-router.get('/bookings', getUserBookings);
+router.get('/:id/bookings', getUserBookings);
+router.get('/:id/bookings', require('../controllers/userController').getUserBookings);
 router.get('/bookings/:id', getUserBooking);
+router.get('/bookings/:id/track', trackService);
+// TEMP DEBUG ENDPOINT
+// router.get('/debug/user-bookings', requireAuth, debugUserBookings); // Disabled: requireAuth not defined
 router.put('/bookings/:id/cancel', cancelBooking);
 router.post('/bookings/:id/review', reviewValidation, submitReview);
 router.get('/profile', getUserProfile);
 router.put('/profile', updateUserProfile);
+router.delete('/profile', require('../controllers/userController').deleteUserAccount);
 
 module.exports = router;

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Immediate Booking Removal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-4">
+        <h1>Test Immediate Booking Removal</h1>
+        <p>This test verifies that pending bookings are immediately removed from the UI when accepted.</p>
+        
+        <div class="row">
+            <div class="col-md-8">
+                <h3>Pending Requests</h3>
+                <div id="serviceRequestsList">
+                    <!-- Test booking items will be loaded here -->
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5>Test Actions</h5>
+                        <button class="btn btn-primary mb-2" onclick="loadTestBookings()">Load Test Bookings</button>
+                        <button class="btn btn-warning mb-2" onclick="testRemoval()">Test Remove First Booking</button>
+                        <button class="btn btn-info mb-2" onclick="checkRemainingBookings()">Check Remaining</button>
+                        <div id="status" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock provider dashboard functionality for testing
+        class TestProviderDashboard {
+            constructor() {
+                this.serviceRequests = [];
+            }
+
+            removeBookingFromUI(bookingId) {
+                console.log('🗑️ Immediately removing booking from UI:', bookingId);
+                
+                // Remove from serviceRequests array
+                if (this.serviceRequests) {
+                    this.serviceRequests = this.serviceRequests.filter(request => request._id !== bookingId);
+                    console.log('✅ Removed from serviceRequests array');
+                }
+                
+                // Remove the DOM element using the correct selector
+                const bookingElement = document.querySelector(`[data-request-id="${bookingId}"]`);
+                if (bookingElement) {
+                    console.log('✅ Found booking element to remove');
+                    bookingElement.style.opacity = '0.5';
+                    bookingElement.style.pointerEvents = 'none';
+                    bookingElement.style.transition = 'opacity 0.3s ease';
+                    
+                    // Add a "processing" indicator
+                    const processingBadge = bookingElement.querySelector('.badge');
+                    if (processingBadge) {
+                        processingBadge.textContent = 'Processing...';
+                        processingBadge.className = 'badge bg-info text-white';
+                    }
+                    
+                    setTimeout(() => {
+                        bookingElement.remove();
+                        console.log('✅ Removed booking element from DOM');
+                        document.getElementById('status').innerHTML = `<div class="alert alert-success">Booking ${bookingId} removed successfully!</div>`;
+                    }, 300);
+                } else {
+                    console.log('❌ Booking element not found with selector:', `[data-request-id="${bookingId}"]`);
+                    document.getElementById('status').innerHTML = `<div class="alert alert-danger">Booking element not found!</div>`;
+                }
+            }
+
+            acceptServiceRequest(requestId) {
+                console.log('✅ Accepting service request (TEST MODE):', requestId);
+                
+                // Immediately remove the booking from UI to provide instant feedback
+                this.removeBookingFromUI(requestId);
+                
+                // Simulate API call
+                setTimeout(() => {
+                    console.log('✅ Service request accepted successfully (SIMULATED)');
+                    document.getElementById('status').innerHTML += `<div class="alert alert-success mt-2">API call completed for booking ${requestId}</div>`;
+                }, 1000);
+            }
+        }
+
+        // Initialize test dashboard
+        const testProviderDashboard = new TestProviderDashboard();
+        window.providerDashboard = testProviderDashboard;
+
+        function loadTestBookings() {
+            const testBookings = [
+                {
+                    _id: 'test-booking-001',
+                    service: { name: 'Electrical Installation & Repair' },
+                    customer: { firstName: 'John', lastName: 'Doe' },
+                    createdAt: new Date(),
+                    pricing: { totalAmount: 120 }
+                },
+                {
+                    _id: 'test-booking-002', 
+                    service: { name: 'Plumbing Repair' },
+                    customer: { firstName: 'Jane', lastName: 'Smith' },
+                    createdAt: new Date(),
+                    pricing: { totalAmount: 75 }
+                },
+                {
+                    _id: 'test-booking-003',
+                    service: { name: 'AC Repair & Maintenance' },
+                    customer: { firstName: 'Bob', lastName: 'Johnson' },
+                    createdAt: new Date(),
+                    pricing: { totalAmount: 150 }
+                }
+            ];
+
+            testProviderDashboard.serviceRequests = testBookings;
+            renderTestBookings(testBookings);
+            document.getElementById('status').innerHTML = `<div class="alert alert-info">Loaded ${testBookings.length} test bookings</div>`;
+        }
+
+        function renderTestBookings(requests) {
+            const container = document.getElementById('serviceRequestsList');
+            
+            if (requests.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                        <h6 class="text-muted">No pending requests</h6>
+                        <p class="text-muted mb-0">Test bookings will appear here.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const requestsHTML = requests.map(request => {
+                const customerName = `${request.customer.firstName} ${request.customer.lastName}`;
+                const serviceName = request.service.name;
+                const amount = request.pricing.totalAmount;
+                
+                return `
+                    <div class="request-item border rounded p-3 mb-3 bg-white shadow-sm" data-request-id="${request._id}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <h6 class="mb-0 me-2">${serviceName}</h6>
+                                    <span class="badge bg-warning text-dark">Test Request</span>
+                                </div>
+                                <p class="text-muted mb-1">
+                                    <i class="fas fa-user me-1"></i><strong>Customer:</strong> ${customerName}
+                                </p>
+                                <p class="text-muted mb-0">
+                                    <i class="fas fa-dollar-sign me-1"></i><strong>Amount:</strong> $${amount}
+                                </p>
+                            </div>
+                            <div class="text-end">
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-success btn-sm" onclick="testProviderDashboard.acceptServiceRequest('${request._id}')">
+                                        <i class="fas fa-check me-1"></i>Accept
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = requestsHTML.join('');
+        }
+
+        function testRemoval() {
+            if (testProviderDashboard.serviceRequests.length > 0) {
+                const firstBookingId = testProviderDashboard.serviceRequests[0]._id;
+                testProviderDashboard.removeBookingFromUI(firstBookingId);
+            } else {
+                document.getElementById('status').innerHTML = `<div class="alert alert-warning">No bookings to remove. Load test bookings first.</div>`;
+            }
+        }
+
+        function checkRemainingBookings() {
+            const remaining = testProviderDashboard.serviceRequests.length;
+            const domElements = document.querySelectorAll('[data-request-id]').length;
+            document.getElementById('status').innerHTML = `
+                <div class="alert alert-info">
+                    <strong>Status Check:</strong><br>
+                    Array count: ${remaining}<br>
+                    DOM elements: ${domElements}
+                </div>
+            `;
+        }
+
+        // Auto-load test bookings on page load
+        window.onload = function() {
+            loadTestBookings();
+        };
+    </script>
+</body>
+</html>

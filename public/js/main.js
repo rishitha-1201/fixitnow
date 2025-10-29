@@ -1,3 +1,21 @@
+// Set provider name in navbar if available
+document.addEventListener('DOMContentLoaded', () => {
+    const providerNameSpan = document.getElementById('providerNameNavbar');
+    if (providerNameSpan) {
+        try {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (user && user.firstName) {
+                providerNameSpan.textContent = user.firstName + (user.lastName ? ' ' + user.lastName : '');
+            }
+        } catch (e) {}
+    }
+});
+// Global logout function for sidebar/logout button
+function logout() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/login.html';
+}
 // Main JavaScript functionality for FixItNow
 class FixItNow {
     constructor() {
@@ -63,9 +81,16 @@ class FixItNow {
             this.hideLoading('register-btn');
 
             if (response.ok) {
-                this.showAlert('Registration successful! Please login.', 'success');
+                this.showAlert('Registration successful! Redirecting...', 'success');
                 setTimeout(() => {
-                    window.location.href = '/login.html';
+                    // Redirect to dashboard based on role
+                    if (userData.role === 'provider') {
+                        window.location.href = '/provider/dashboard';
+                    } else if (userData.role === 'admin') {
+                        window.location.href = '/admin/dashboard';
+                    } else {
+                        window.location.href = '/user/dashboard';
+                    }
                 }, 2000);
             } else {
                 this.showAlert(data.message || 'Registration failed', 'error');
@@ -87,15 +112,17 @@ class FixItNow {
 
     redirectToDashboard(role) {
         const dashboards = {
-            'user': '/user-dashboard.html',
-            'provider': '/provider-dashboard.html',
-            'admin': '/admin-dashboard.html'
+            'user': '/user/dashboard',
+            'provider': '/provider/dashboard', 
+            'admin': '/admin/dashboard'
         };
         window.location.href = dashboards[role] || '/';
     }
 
     // API calls with authentication
     async apiCall(endpoint, options = {}) {
+        // Always use the latest token from localStorage
+        this.token = localStorage.getItem('token');
         const config = {
             headers: {
                 'Content-Type': 'application/json',
@@ -110,12 +137,13 @@ class FixItNow {
 
         try {
             const response = await fetch(`${this.baseURL}${endpoint}`, config);
-            
             if (response.status === 401) {
-                this.logout();
-                return;
+                // Token expired or invalid, force logout
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/login.html';
+                return { ok: false, status: 401, message: 'Unauthorized' };
             }
-
             const data = await response.json();
             return { ok: response.ok, data, status: response.status };
         } catch (error) {
@@ -128,17 +156,38 @@ class FixItNow {
     async loadUserData() {
         const storedUser = localStorage.getItem('user');
         if (storedUser) {
-            this.user = JSON.parse(storedUser);
+            try {
+                this.user = JSON.parse(storedUser);
+            } catch (e) {
+                console.error('Invalid user data in localStorage:', e);
+                localStorage.removeItem('user');
+                this.user = null;
+            }
         }
 
         if (this.token && this.user) {
-            // Refresh user data from server
-            const response = await this.apiCall('/auth/me');
-            if (response.ok) {
-                this.user = response.data;
-                localStorage.setItem('user', JSON.stringify(this.user));
+            try {
+                // Refresh user data from server
+                const response = await this.apiCall('/auth/me');
+                if (response.ok && response.data) {
+                    this.user = response.data.user || response.data;
+                    localStorage.setItem('user', JSON.stringify(this.user));
+                } else {
+                    // Don't clear auth immediately, use stored data
+                    console.log('Token validation issue, using stored data');
+                }
+            } catch (error) {
+                console.error('Error validating token:', error);
+                // Don't clear auth on network error, just use stored data
             }
         }
+    }
+
+    clearAuth() {
+        this.token = null;
+        this.user = null;
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
     }
 
     // UI Helpers

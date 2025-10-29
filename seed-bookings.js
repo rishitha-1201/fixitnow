@@ -11,12 +11,13 @@ async function seedBookings() {
         console.log('Connected to MongoDB');
 
         // Find users and services
+        // Find customer, providers, and services
         const customer = await User.findOne({ role: 'user' });
-        const provider = await User.findOne({ role: 'provider' });
+        const providers = await User.find({ role: 'provider' }).limit(2);
         const services = await Service.find().limit(3);
 
-        if (!customer || !provider || services.length === 0) {
-            console.log('Need customer, provider, and services in database first');
+        if (!customer || providers.length < 2 || services.length === 0) {
+            console.log('Need customer, at least two providers, and services in database first');
             process.exit(1);
         }
 
@@ -24,14 +25,14 @@ async function seedBookings() {
         await Booking.deleteMany({ customer: customer._id });
         console.log('Cleared existing bookings for user');
 
-        // Create sample bookings with proper schema
+        // Create test bookings with two providers and completed status
         const sampleBookings = [
             {
-                bookingId: 'FN000001',
+                bookingId: 'FN000101',
                 customer: customer._id,
                 service: services[0]._id,
-                provider: services[0].provider,
-                scheduledDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
+                provider: providers[0]._id,
+                scheduledDate: new Date('2025-10-27'),
                 scheduledTime: '10:00',
                 address: {
                     street: '123 Main Street',
@@ -41,23 +42,20 @@ async function seedBookings() {
                     landmarks: 'Near Central Park'
                 },
                 problem: {
-                    title: 'Kitchen Sink Repair',
-                    description: 'The kitchen sink is leaking and needs immediate repair. Water is dripping constantly from the faucet.',
-                    urgency: 'high'
+                    title: 'Service Required',
+                    description: 'Routine service booking for earnings test.',
+                    urgency: 'medium'
                 },
-                pricing: {
-                    baseAmount: 150,
-                    totalAmount: 150,
-                    paymentMethod: 'card'
-                },
-                status: 'pending'
+                pricing: { baseAmount: 100, totalAmount: 120, paymentMethod: 'card' },
+                status: 'completed',
+                createdAt: new Date('2025-10-27')
             },
             {
-                bookingId: 'FN000002',
+                bookingId: 'FN000102',
                 customer: customer._id,
                 service: services[1]._id,
-                provider: services[1].provider,
-                scheduledDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), // 3 days ago
+                provider: providers[1]._id,
+                scheduledDate: new Date('2025-10-27'),
                 scheduledTime: '14:00',
                 address: {
                     street: '456 Oak Avenue',
@@ -67,30 +65,20 @@ async function seedBookings() {
                     landmarks: 'Opposite the school'
                 },
                 problem: {
-                    title: 'Electrical Outlet Installation',
-                    description: 'Need to install additional electrical outlets in the home office for new equipment.',
+                    title: 'Service Required',
+                    description: 'Routine service booking for earnings test.',
                     urgency: 'medium'
                 },
-                pricing: {
-                    baseAmount: 120,
-                    totalAmount: 120,
-                    paymentMethod: 'cash'
-                },
+                pricing: { baseAmount: 80, totalAmount: 95, paymentMethod: 'cash' },
                 status: 'completed',
-                rating: {
-                    customerRating: {
-                        rating: 5,
-                        review: 'Excellent service! Professional and quick work.',
-                        date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)
-                    }
-                }
+                createdAt: new Date('2025-10-27')
             },
             {
-                bookingId: 'FN000003',
+                bookingId: 'FN000103',
                 customer: customer._id,
                 service: services[2]._id,
-                provider: services[2].provider,
-                scheduledDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), // 2 days from now
+                provider: providers[0]._id,
+                scheduledDate: new Date('2025-10-26'),
                 scheduledTime: '09:00',
                 address: {
                     street: '789 Pine Road',
@@ -100,16 +88,13 @@ async function seedBookings() {
                     landmarks: 'Near the shopping mall'
                 },
                 problem: {
-                    title: 'Interior Painting',
-                    description: 'Interior painting needed for living room and bedroom. Two coats required.',
-                    urgency: 'low'
+                    title: 'Service Required',
+                    description: 'Routine service booking for earnings test.',
+                    urgency: 'medium'
                 },
-                pricing: {
-                    baseAmount: 200,
-                    totalAmount: 200,
-                    paymentMethod: 'cash'
-                },
-                status: 'confirmed'
+                pricing: { baseAmount: 90, totalAmount: 110, paymentMethod: 'cash' },
+                status: 'completed',
+                createdAt: new Date('2025-10-26')
             }
         ];
 

@@ -18,10 +18,10 @@ const reviewValidation = [
     body('rating')
         .isInt({ min: 1, max: 5 })
         .withMessage('Rating must be between 1 and 5'),
-    body('title')
-        .notEmpty()
-        .isLength({ max: 100 })
-        .withMessage('Review title is required and must be under 100 characters'),
+        body('title')
+            .optional()
+            .isLength({ max: 100 })
+            .withMessage('Review title must be under 100 characters'),
     body('comment')
         .notEmpty()
         .isLength({ max: 1000 })

@@ -19,6 +19,8 @@ const protect = async (req, res, next) => {
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         const user = await User.findById(decoded.id);
+        console.log('AUTH DEBUG: Decoded token user ID:', decoded.id);
+        console.log('AUTH DEBUG: User found:', user ? user._id : null, 'Role:', user ? user.role : null, 'Active:', user ? user.isActive : null);
 
         if (!user) {
             return res.status(401).json({

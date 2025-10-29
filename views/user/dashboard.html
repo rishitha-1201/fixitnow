@@ -32,7 +32,35 @@
     </script>
 </head>
 <body>
-    <!-- Navigation -->
+        <!-- Navigation -->
+        <!-- Change Password Modal -->
+        <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="changePasswordModalLabel">Change Password</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="changePasswordForm">
+                            <div class="mb-3">
+                                <label for="oldPassword" class="form-label">Old Password</label>
+                                <input type="password" class="form-control" id="oldPassword" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="newPassword" class="form-label">New Password</label>
+                                <input type="password" class="form-control" id="newPassword" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="confirmPassword" class="form-label">Confirm New Password</label>
+                                <input type="password" class="form-control" id="confirmPassword" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Update Password</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
         <div class="container-fluid">
             <a class="navbar-brand fw-bold" href="/">
@@ -40,17 +68,9 @@
             </a>
             
             <div class="navbar-nav ms-auto d-flex flex-row align-items-center">
-                <div class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle text-white d-flex align-items-center" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
-                        <img src="/assets/default-avatar.png" alt="Profile" class="rounded-circle me-2" width="32" height="32" id="userAvatar">
-                        <span id="userName">Loading...</span>
-                    </a>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" href="#" onclick="showProfileModal()"><i class="fas fa-user me-2"></i>My Profile</a></li>
-                        <li><a class="dropdown-item" href="#" onclick="showSettingsModal()"><i class="fas fa-cog me-2"></i>Settings</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" href="#" onclick="logout()"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
-                    </ul>
+                <div class="nav-item d-flex align-items-center">
+                    <img src="/assets/default-avatar.png" alt="Profile" class="rounded-circle me-2" width="32" height="32" id="userAvatar">
+                    <span id="userName" class="navbar-username">Loading...</span>
                 </div>
             </div>
         </div>
@@ -68,12 +88,7 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="#" onclick="userDashboard.loadFindServices()">
-                                <i class="fas fa-search me-2"></i>Find Services
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="#" onclick="userDashboard.loadMyBookings()">
+                            <a class="nav-link" href="/user/bookings.html">
                                 <i class="fas fa-calendar-check me-2"></i>My Bookings
                             </a>
                         </li>
@@ -83,8 +98,13 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="#" onclick="userDashboard.loadProfileManagement()">
+                            <a class="nav-link" href="/user/dashboard?profile=1">
                                 <i class="fas fa-user me-2"></i>Profile
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-danger" href="#" onclick="userDashboard.logout()">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
                             </a>
                         </li>
                     </ul>
@@ -197,8 +217,9 @@
                                         <button class="btn btn-primary" onclick="userDashboard.loadFindServices()">
                                             <i class="fas fa-search me-2"></i>Find Services
                                         </button>
-                                        <button class="btn btn-outline-primary" onclick="userDashboard.loadMyBookings()">
+                                        <a href="/user/bookings.html" class="btn btn-outline-primary">
                                             <i class="fas fa-calendar me-2"></i>View Bookings
+                                        </a>
                                         </button>
                                         <button class="btn btn-outline-success" onclick="userDashboard.loadProfileManagement()">
                                             <i class="fas fa-user me-2"></i>Update Profile
@@ -208,6 +229,42 @@
                             </div>
                             
                             <div class="card mt-3">
+                            <div class="card mt-3" id="userStatsCardContainer" style="display:none;">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Your Stats</h5>
+                                </div>
+                                <div class="card-body" id="userStatsCard">
+                                    <div class="row">
+                                        <div class="col-12 mb-2">
+                                            <strong>Total Bookings:</strong> <span id="statsTotalBookings">...</span>
+                                        </div>
+                                        <div class="col-12 mb-2">
+                                            <strong>Most Booked Service:</strong> <span id="statsMostBooked">...</span>
+                                        </div>
+                                        <div class="col-12 mb-2">
+                                            <strong>Average Rating Given:</strong> <span id="statsAvgRating">...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card mt-3">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Your Stats</h5>
+                                </div>
+                                <div class="card-body" id="userStatsCard">
+                                    <div class="row">
+                                        <div class="col-12 mb-2">
+                                            <strong>Total Bookings:</strong> <span id="statsTotalBookings">...</span>
+                                        </div>
+                                        <div class="col-12 mb-2">
+                                            <strong>Most Booked Service:</strong> <span id="statsMostBooked">...</span>
+                                        </div>
+                                        <div class="col-12 mb-2">
+                                            <strong>Average Rating Given:</strong> <span id="statsAvgRating">...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                                 <div class="card-header">
                                     <h5 class="mb-0">Support</h5>
                                 </div>
@@ -369,10 +426,7 @@
                                         <button class="btn btn-outline-primary" onclick="showChangePasswordModal()">
                                             <i class="fas fa-key me-2"></i>Change Password
                                         </button>
-                                        <button class="btn btn-outline-info">
-                                            <i class="fas fa-bell me-2"></i>Notification Settings
-                                        </button>
-                                        <button class="btn btn-outline-danger">
+                                        <button class="btn btn-outline-danger btn-delete-account" id="deleteAccountBtn">
                                             <i class="fas fa-trash me-2"></i>Delete Account
                                         </button>
                                     </div>
@@ -397,7 +451,7 @@
                     <!-- Search and Filter Controls -->
                     <div class="row mb-4">
                         <div class="col-md-4">
-                            <input type="text" class="form-control" id="serviceSearch" placeholder="Search services...">
+                            <input type="text" class="form-control" id="serviceSearchModal" placeholder="Search services...">
                         </div>
                         <div class="col-md-3">
                             <select class="form-select" id="categoryFilter">
@@ -544,5 +598,50 @@
     </script>
     
     <script src="/js/user-dashboard.js"></script>
+        <script>
+            // Show Change Password Modal
+            function showChangePasswordModal() {
+                const modal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+                modal.show();
+            }
+
+            // Handle Change Password Form Submission
+            document.addEventListener('DOMContentLoaded', function() {
+                const form = document.getElementById('changePasswordForm');
+                if (form) {
+                    form.addEventListener('submit', async function(e) {
+                        e.preventDefault();
+                        const oldPassword = document.getElementById('oldPassword').value;
+                        const newPassword = document.getElementById('newPassword').value;
+                        const confirmPassword = document.getElementById('confirmPassword').value;
+                        if (newPassword !== confirmPassword) {
+                            alert('New password and confirm password do not match.');
+                            return;
+                        }
+                        const token = localStorage.getItem('token');
+                        try {
+                            const response = await fetch('/api/user/profile', {
+                                method: 'PUT',
+                                headers: {
+                                    'Authorization': `Bearer ${token}`,
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({ newPassword, confirmPassword, oldPassword })
+                            });
+                            if (response.ok) {
+                                alert('Password updated successfully!');
+                                bootstrap.Modal.getInstance(document.getElementById('changePasswordModal')).hide();
+                                form.reset();
+                            } else {
+                                const errorText = await response.text();
+                                alert('Failed to update password: ' + errorText);
+                            }
+                        } catch (err) {
+                            alert('Error updating password: ' + err);
+                        }
+                    });
+                }
+            });
+        </script>
 </body>
 </html>

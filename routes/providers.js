@@ -8,7 +8,10 @@ const {
     deleteService,
     getProviderBookings,
     updateBookingStatus,
-    getProviderReviews
+    getProviderReviews,
+    getProviderEarnings,
+    getProviderProfile,
+    updateProviderProfile
 } = require('../controllers/providerController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -52,6 +55,9 @@ router.use(authorize('provider'));
 
 // Routes
 router.get('/dashboard', getProviderDashboard);
+router.get('/earnings', getProviderEarnings);
+router.get('/profile', getProviderProfile);
+router.put('/profile', updateProviderProfile);
 router.get('/services', getProviderServices);
 router.post('/services', serviceValidation, createService);
 router.put('/services/:id', serviceValidation, updateService);

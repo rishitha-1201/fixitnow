@@ -66,7 +66,8 @@ const register = async (req, res) => {
                 phone: user.phone,
                 role: user.role,
                 profileImage: user.profileImage,
-                isVerified: user.isVerified
+                isVerified: user.isVerified,
+                address: user.address || { street: '', city: '', state: '', zipCode: '', coordinates: { latitude: null, longitude: null } }
             }
         });
 
@@ -244,9 +245,15 @@ const changePassword = async (req, res) => {
 
         // Get user with password
         const user = await User.findById(req.user.id).select('+password');
+        if (!user) {
+            console.error('User not found for password change:', req.user.id);
+            return res.status(404).json({ success: false, message: 'User not found' });
+        }
+        console.log('Current password hash:', user.password);
 
         // Check current password
         const isCurrentPasswordValid = await user.comparePassword(currentPassword);
+        console.log('Is current password valid?', isCurrentPasswordValid);
         if (!isCurrentPasswordValid) {
             return res.status(400).json({
                 success: false,
@@ -254,9 +261,11 @@ const changePassword = async (req, res) => {
             });
         }
 
-        // Update password
-        user.password = newPassword;
-        await user.save();
+    // Update password and force hashing
+    user.set('password', newPassword);
+    user.markModified('password'); // Ensure Mongoose treats password as modified
+    await user.save({ validateBeforeSave: false });
+    console.log('New password hash after save:', user.password);
 
         res.status(200).json({
             success: true,

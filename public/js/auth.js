@@ -28,23 +28,25 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Demo login handlers
+    // Demo login handlers - populate form fields
     if (demoUserBtn) {
         demoUserBtn.addEventListener('click', function() {
-            console.log('Demo user button clicked');
-            fillLoginForm('sarah.user@fixitnow.com', 'user123');
+            console.log('Demo user button clicked - filling form');
+            populateLoginForm('sarah.user@fixitnow.com', 'password123');
         });
     }
 
     if (demoProviderBtn) {
         demoProviderBtn.addEventListener('click', function() {
-            fillLoginForm('john.provider@fixitnow.com', 'password123');
+            console.log('Demo provider button clicked - filling form');
+            populateLoginForm('john.provider@fixitnow.com', 'password123');
         });
     }
 
     if (demoAdminBtn) {
         demoAdminBtn.addEventListener('click', function() {
-            fillLoginForm('admin@fixitnow.com', 'admin123');
+            console.log('Demo admin button clicked - filling form');
+            populateLoginForm('admin@fixitnow.com', 'admin123');
         });
     }
 
@@ -68,20 +70,23 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// Fill login form with demo credentials
-function fillLoginForm(email, password) {
-    console.log('Filling login form with:', email, password);
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
+
+
+// Populate login form with demo credentials
+function populateLoginForm(email, password) {
+    const emailInput = document.getElementById('email') || document.querySelector('input[name="email"]');
+    const passwordInput = document.getElementById('password') || document.querySelector('input[name="password"]');
     
-    if (emailInput && passwordInput) {
+    if (emailInput) {
         emailInput.value = email;
-        passwordInput.value = password;
         emailInput.focus();
-        console.log('Form filled successfully');
-    } else {
-        console.error('Could not find email or password input fields');
     }
+    
+    if (passwordInput) {
+        passwordInput.value = password;
+    }
+    
+    console.log('Form populated with demo credentials for:', email);
 }
 
 // Handle login
@@ -119,23 +124,23 @@ async function handleLogin(e) {
         if (response.ok) {
             // Store token
             localStorage.setItem('token', data.token);
-            localStorage.setItem('user', JSON.stringify(data.user));
-            
+            let userObj = data.user || {};
+            // Ensure _id property exists
+            if (!userObj._id && userObj.id) {
+                userObj._id = userObj.id;
+            }
+            localStorage.setItem('user', JSON.stringify(userObj));
             // Show success message
             showAlert('Login successful! Redirecting...', 'success');
-            
             // Redirect based on user role
-            console.log('🔀 Redirecting user with role:', data.user.role);
-            console.log('🔀 Full user data:', data.user);
-            
-            // Immediate redirect without delay to prevent issues
-            switch(data.user.role) {
+            console.log('🔀 Redirecting user with role:', userObj.role);
+            switch(userObj.role) {
                 case 'admin':
                     console.log('🔀 Redirecting to admin dashboard');
                     window.location.href = '/admin/dashboard';
                     break;
                 case 'provider':
-                    console.log('🔀 Redirecting to PROVIDER dashboard');
+                    console.log('🔀 Redirecting to provider dashboard');
                     window.location.href = '/provider/dashboard';
                     break;
                 case 'user':
@@ -189,7 +194,13 @@ async function handleRegister(e) {
                 email: formData.get('email'),
                 password: password,
                 role: formData.get('role') || 'user',
-                phone: formData.get('phone')
+                phone: formData.get('phone'),
+                address: {
+                    street: formData.get('address.street') || formData.get('street') || '',
+                    city: formData.get('address.city') || formData.get('city') || '',
+                    state: formData.get('address.state') || formData.get('state') || '',
+                    zipCode: formData.get('address.zipCode') || formData.get('zipCode') || ''
+                }
             })
         });
 

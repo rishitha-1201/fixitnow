@@ -200,6 +200,9 @@ const bookingSchema = new mongoose.Schema({
 // Virtual for formatted scheduled date and time
 bookingSchema.virtual('scheduledDateTime').get(function() {
     const date = new Date(this.scheduledDate);
+    if (!this.scheduledTime || typeof this.scheduledTime !== 'string' || !this.scheduledTime.includes(':')) {
+        return date; // Return date as-is if scheduledTime is missing or invalid
+    }
     const [hours, minutes] = this.scheduledTime.split(':');
     date.setHours(parseInt(hours), parseInt(minutes), 0, 0);
     return date;

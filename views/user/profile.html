@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile</title>
+    <link rel="stylesheet" href="/public/assets/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2><i class="fa fa-user"></i> Profile</h2>
+        <div class="card mt-3">
+            <div class="card-body">
+                <form id="profileForm">
+                    <div class="mb-3">
+                        <label for="profileFirstName" class="form-label">First Name</label>
+                        <input type="text" class="form-control" id="profileFirstName" name="firstName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="profileLastName" class="form-label">Last Name</label>
+                        <input type="text" class="form-control" id="profileLastName" name="lastName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="profileEmail" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="profileEmail" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="profilePhone" class="form-label">Phone</label>
+                        <input type="text" class="form-control" id="profilePhone" name="phone">
+                    </div>
+                    <div class="mb-3">
+                        <label for="profileStreet" class="form-label">Street</label>
+                        <input type="text" class="form-control" id="profileStreet" name="street">
+                    </div>
+                    <div class="mb-3">
+                        <label for="profileCity" class="form-label">City</label>
+                        <input type="text" class="form-control" id="profileCity" name="city">
+                    </div>
+                    <div class="mb-3">
+                        <label for="profileState" class="form-label">State</label>
+                        <input type="text" class="form-control" id="profileState" name="state">
+                    </div>
+                    <div class="mb-3">
+                        <label for="profileZip" class="form-label">Zip Code</label>
+                        <input type="text" class="form-control" id="profileZip" name="zipCode">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Profile</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="/public/js/user-dashboard.js"></script>
+</body>
+</html>

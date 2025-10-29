@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Admin Dashboard API</title>
+</head>
+<body>
+    <h1>Test Admin Dashboard</h1>
+    <div>
+        <p><strong>Total Users:</strong> <span id="totalUsers">Loading...</span></p>
+        <p><strong>Total Providers:</strong> <span id="totalProviders">Loading...</span></p>
+        <p><strong>Total Services:</strong> <span id="totalServices">Loading...</span></p>
+        <p><strong>Total Bookings:</strong> <span id="totalBookings">Loading...</span></p>
+        <p><strong>Total Revenue:</strong> <span id="totalRevenue">Loading...</span></p>
+    </div>
+    
+    <button onclick="login()">Login as Admin</button>
+    <button onclick="loadStats()">Load Stats</button>
+    <button onclick="testBookingUpdate()">Test Booking Update</button>
+
+    <script>
+        let token = '';
+
+        async function login() {
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@fixitnow.com',
+                        password: 'admin123'
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    token = data.token;
+                    console.log('✅ Admin logged in successfully');
+                    document.body.style.backgroundColor = '#d4edda';
+                    loadStats();
+                } else {
+                    console.error('❌ Login failed:', data.message);
+                }
+            } catch (error) {
+                console.error('❌ Login error:', error);
+            }
+        }
+
+        async function loadStats() {
+            if (!token) {
+                alert('Please login first');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/admin/dashboard', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    const stats = data.data.overview;
+                    
+                    document.getElementById('totalUsers').textContent = stats.totalUsers || 0;
+                    document.getElementById('totalProviders').textContent = stats.totalProviders || 0;
+                    document.getElementById('totalServices').textContent = stats.totalServices || 0;
+                    document.getElementById('totalBookings').textContent = stats.totalBookings || 0;
+                    document.getElementById('totalRevenue').textContent = `$${stats.totalRevenue || 0}`;
+                    
+                    console.log('✅ Stats loaded successfully (taglines removed):', stats);
+                } else {
+                    console.error('❌ Failed to load stats:', data.message);
+                }
+            } catch (error) {
+                console.error('❌ Stats loading error:', error);
+            }
+        }
+
+        async function testBookingUpdate() {
+            if (!token) {
+                alert('Please login first');
+                return;
+            }
+            
+            console.log('🔄 Testing booking count update...');
+            await loadStats();
+            
+            setTimeout(() => {
+                const bookingElement = document.getElementById('totalBookings');
+                const bookingCount = parseInt(bookingElement.textContent);
+                
+                if (bookingCount > 0) {
+                    console.log(`✅ SUCCESS: Total bookings shows ${bookingCount}`);
+                    bookingElement.style.backgroundColor = '#28a745';
+                    bookingElement.style.color = 'white';
+                    bookingElement.style.padding = '5px';
+                } else {
+                    console.log('❌ ISSUE: Total bookings still shows 0');
+                    bookingElement.style.backgroundColor = '#dc3545';
+                    bookingElement.style.color = 'white';
+                    bookingElement.style.padding = '5px';
+                }
+            }, 1000);
+        }
+
+        // Auto login on page load
+        window.onload = function() {
+            console.log('🔄 Auto-logging in as admin...');
+            login();
+        };
+    </script>
+</body>
+</html>

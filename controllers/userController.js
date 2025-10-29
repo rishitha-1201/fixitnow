@@ -1,3 +1,98 @@
+// @desc    Track service (get status/location)
+// @route   GET /api/users/bookings/:id/track
+// @access  Private (User)
+const trackService = async (req, res) => {
+    try {
+        console.log('[TRACK SERVICE DEBUG] /track endpoint called');
+    const bookingId = req.params.id;
+    const userId = req.user.id;
+    console.log('[TRACK SERVICE DEBUG] bookingId:', bookingId, 'userId:', userId);
+        console.log('[TRACK SERVICE DEBUG] bookingId:', bookingId, 'userId:', userId);
+        // Ensure userId is an ObjectId for comparison
+        const mongoose = require('mongoose');
+        let customerId;
+        try {
+            customerId = new mongoose.Types.ObjectId(userId);
+        } catch (e) {
+            // fallback to string if not a valid ObjectId
+            customerId = userId;
+        }
+        let booking = await Booking.findOne({
+            _id: bookingId,
+            customer: customerId
+        }).populate('provider', 'firstName lastName profileImage');
+        console.log('[TRACK SERVICE DEBUG] Booking found (ObjectId query):', booking ? booking._id : null);
+        if (!booking) {
+            // Fallback: try matching customer as string
+            booking = await Booking.findOne({
+                _id: bookingId,
+                $expr: { $eq: [ { $toString: "$customer" }, String(userId) ] }
+            }).populate('provider', 'firstName lastName profileImage');
+            console.log('[TRACK SERVICE DEBUG] Booking found (string fallback):', booking ? booking._id : null);
+        }
+        if (!booking) {
+            // List all bookings for this user for debug
+            const allBookings = await Booking.find({ customer: customerId });
+            console.log('[TRACK SERVICE DEBUG] All bookings for user:', allBookings.map(b => b._id));
+            console.log('[TRACK SERVICE DEBUG] Returning 404 for bookingId:', bookingId);
+            return res.status(404).json({
+                success: false,
+                message: 'Booking not found',
+                debug: { bookingId, userId, fallbackTried: true, allBookings: allBookings.map(b => b._id) }
+            });
+        }
+// TEMP DEBUG: Get current user and their bookings
+const debugUserBookings = async (req, res) => {
+    const userId = req.user.id;
+    const bookings = await Booking.find({ customer: userId });
+    res.json({ userId, bookings });
+};
+        // Map booking.status to step and label
+        let statusStep = 0;
+        let statusLabel = 'Pending Provider';
+        // If provider is assigned (not TBD/null/undefined), update step/label
+        let providerAssigned = false;
+        if (booking.provider) {
+            // Normalize and check for any 'tbd' in provider name
+            const first = (booking.provider.firstName || '').trim().toLowerCase();
+            const last = (booking.provider.lastName || '').trim().toLowerCase();
+            const fullName = `${first} ${last}`.trim();
+            if (!first.includes('tbd') && !last.includes('tbd') && !fullName.includes('tbd')) {
+                providerAssigned = true;
+            }
+        }
+        if (providerAssigned) {
+            statusStep = 1;
+            statusLabel = 'Provider Assigned';
+        }
+        if (booking.status === 'confirmed') {
+            statusStep = 2;
+            statusLabel = 'Service Accepted';
+        } else if (booking.status === 'in_progress') {
+            statusStep = 3;
+            statusLabel = 'Service In Progress';
+        } else if (booking.status === 'completed') {
+            statusStep = 4;
+            statusLabel = 'Service Completed';
+        }
+        res.json({
+            status: booking.status,
+            statusStep,
+            statusLabel,
+            provider: booking.provider ? {
+                name: booking.provider.firstName + ' ' + booking.provider.lastName,
+                profileImage: booking.provider.profileImage
+            } : null,
+            location: booking.providerLocation || null // Adjust field as needed
+        });
+    } catch (error) {
+        console.error('Track service error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error tracking service'
+        });
+    }
+};
 const User = require('../models/User');
 const Booking = require('../models/Booking');
 const Review = require('../models/Review');
@@ -9,44 +104,17 @@ const getUserDashboard = async (req, res) => {
     try {
         const userId = req.user.id;
 
-        // Get recent bookings
+        // Get recent bookings (newest first)
         const recentBookings = await Booking.find({ customer: userId })
             .populate('service', 'name category images')
             .populate('provider', 'firstName lastName profileImage')
-            .sort('-createdAt')
+            .sort({ createdAt: -1 }) // Ensure newest bookings are first
             .limit(5);
 
         // Get booking statistics
         const bookingStats = await Booking.aggregate([
             { $match: { customer: userId } },
-            {
-                $group: {
-                    _id: '$status',
-                    count: { $sum: 1 }
-                }
-            }
-        ]);
-
-        // Calculate total bookings from all statuses
-        let totalBookings = 0;
-        bookingStats.forEach(stat => {
-            totalBookings += stat.count;
-        });
-
-        // Get total spent
-        const totalSpent = await Booking.aggregate([
-            { 
-                $match: { 
-                    customer: userId,
-                    status: 'completed'
-                }
-            },
-            {
-                $group: {
-                    _id: null,
-                    total: { $sum: '$pricing.totalAmount' }
-                }
-            }
+            // ...existing code...
         ]);
 
         // Get pending reviews
@@ -292,12 +360,20 @@ const submitReview = async (req, res) => {
 const getUserProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user._id).select('-password');
-        
+        // Ensure address object is always present
+        if (!user.address) {
+            user.address = {
+                street: '',
+                city: '',
+                state: '',
+                zipCode: '',
+                coordinates: { latitude: null, longitude: null }
+            };
+        }
         res.json({
             success: true,
             user
         });
-
     } catch (error) {
         console.error('Get user profile error:', error);
         res.status(500).json({
@@ -312,6 +388,8 @@ const getUserProfile = async (req, res) => {
 // @access  Private (User)
 const updateUserProfile = async (req, res) => {
     try {
+        console.log('[Profile Update] User ID:', req.user._id);
+        console.log('[Profile Update] Incoming data:', req.body);
         const {
             firstName,
             lastName,
@@ -326,6 +404,7 @@ const updateUserProfile = async (req, res) => {
         const user = await User.findById(req.user._id);
 
         if (!user) {
+            console.log('[Profile Update] User not found for ID:', req.user._id);
             return res.status(404).json({
                 success: false,
                 message: 'User not found'
@@ -343,6 +422,7 @@ const updateUserProfile = async (req, res) => {
         // Update password if provided
         if (newPassword) {
             if (newPassword !== confirmPassword) {
+                console.log('[Profile Update] Passwords do not match for user:', req.user._id);
                 return res.status(400).json({
                     success: false,
                     message: 'Passwords do not match'
@@ -356,9 +436,11 @@ const updateUserProfile = async (req, res) => {
         }
 
         await user.save();
+        console.log('[Profile Update] User saved:', user._id);
 
         // Return user without password
         const updatedUser = await User.findById(user._id).select('-password');
+        console.log('[Profile Update] Updated user:', updatedUser);
 
         res.json({
             success: true,
@@ -367,11 +449,25 @@ const updateUserProfile = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Update user profile error:', error);
+        console.error('[Profile Update] Error:', error);
         res.status(500).json({
             success: false,
             message: 'Server error updating profile'
         });
+    }
+};
+
+// @desc    Delete user account
+// @route   DELETE /api/user/profile
+// @access  Private (User)
+const deleteUserAccount = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        await User.findByIdAndDelete(userId);
+        res.json({ success: true, message: 'Account deleted successfully' });
+    } catch (error) {
+        console.error('Delete user error:', error);
+        res.status(500).json({ success: false, message: 'Server error deleting account' });
     }
 };
 
@@ -382,5 +478,7 @@ module.exports = {
     cancelBooking,
     submitReview,
     getUserProfile,
-    updateUserProfile
+    updateUserProfile,
+    trackService,
+    deleteUserAccount
 };

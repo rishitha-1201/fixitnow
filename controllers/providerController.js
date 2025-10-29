@@ -1,3 +1,32 @@
+// @desc    Get provider profile
+// @route   GET /api/providers/profile
+// @access  Private (Provider)
+const getProviderProfile = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id).select('firstName lastName email phone address');
+        if (!user) return res.status(404).json({ success: false, message: 'Provider not found' });
+        res.status(200).json({ success: true, user });
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'Server error fetching profile' });
+    }
+};
+
+// @desc    Update provider profile
+// @route   PUT /api/providers/profile
+// @access  Private (Provider)
+const updateProviderProfile = async (req, res) => {
+    try {
+        const updates = {};
+        ['firstName', 'lastName', 'phone', 'address'].forEach(field => {
+            if (req.body[field] !== undefined) updates[field] = req.body[field];
+        });
+        const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true }).select('firstName lastName email phone address');
+        if (!user) return res.status(404).json({ success: false, message: 'Provider not found' });
+        res.status(200).json({ success: true, user });
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'Server error updating profile' });
+    }
+};
 const Service = require('../models/Service');
 const Booking = require('../models/Booking');
 const Review = require('../models/Review');
@@ -174,7 +203,12 @@ const getProviderDashboard = async (req, res) => {
 // @access  Private (Provider)
 const getProviderServices = async (req, res) => {
     try {
-        const services = await Service.find({ provider: req.user._id })
+        const { status } = req.query;
+        let query = { provider: req.user._id };
+        if (status === 'completed') {
+            query.status = 'completed';
+        }
+        const services = await Service.find(query)
             .sort('-createdAt');
 
         res.status(200).json({
@@ -312,6 +346,9 @@ const getProviderBookings = async (req, res) => {
             console.log('📋 Bookings query for pending:', JSON.stringify(query, null, 2));
         } else {
             // For other statuses, show only bookings assigned to this provider
+            console.log('🔍 Provider requesting assigned bookings...');
+            console.log('🔍 Provider ID from token:', req.user._id);
+            console.log('🔍 Provider ID type:', typeof req.user._id);
             query = { provider: req.user._id };
             if (status && status !== 'all') {
                 query.status = status;
@@ -328,9 +365,24 @@ const getProviderBookings = async (req, res) => {
 
         const total = await Booking.countDocuments(query);
         console.log('📊 Found bookings:', bookings.length, 'Total:', total);
+        
         if (bookings.length > 0) {
-            console.log('📝 Sample booking:', JSON.stringify(bookings[0], null, 2));
+            console.log('📝 Sample booking details:', {
+                _id: bookings[0]._id,
+                status: bookings[0].status,
+                provider: bookings[0].provider,
+                providerString: bookings[0].provider?.toString(),
+                userIdString: req.user._id.toString(),
+                match: bookings[0].provider?.toString() === req.user._id.toString()
+            });
         }
+        
+        // Double-check: manually count assigned bookings for this provider
+        const manualCount = await Booking.countDocuments({ 
+            provider: req.user._id,
+            status: { $in: ['confirmed', 'ongoing', 'completed'] }
+        });
+        console.log('📊 Manual count of assigned bookings (confirmed/ongoing/completed):', manualCount);
 
         res.status(200).json({
             success: true,
@@ -354,6 +406,7 @@ const getProviderBookings = async (req, res) => {
 // @route   PUT /api/providers/bookings/:id/status
 // @access  Private (Provider)
 const updateBookingStatus = async (req, res) => {
+    console.log('🔔 [DEBUG] updateBookingStatus route hit! Params:', req.params, 'Body:', req.body, 'User:', req.user?._id);
     try {
         const { status, note, paymentStatus } = req.body;
 
@@ -457,7 +510,6 @@ const getProviderReviews = async (req, res) => {
         })
         .populate('customer', 'firstName lastName profileImage')
         .populate('service', 'name category')
-        .populate('booking', 'bookingId')
         .sort('-createdAt')
         .limit(limit * 1)
         .skip((page - 1) * limit);
@@ -485,6 +537,39 @@ const getProviderReviews = async (req, res) => {
     }
 };
 
+// @desc    Get day-wise earnings for provider
+// @route   GET /api/providers/earnings
+// @access  Private (Provider)
+const getProviderEarnings = async (req, res) => {
+    try {
+        const providerId = req.user._id;
+        // Aggregate completed bookings by day
+        const earnings = await Booking.aggregate([
+            { $match: {
+                provider: providerId,
+                status: 'completed',
+                'payment.status': 'completed'
+            }},
+            { $project: {
+                date: {
+                    $dateToString: { format: "%Y-%m-%d", date: { $ifNull: ["$completedAt", "$updatedAt"] } }
+                },
+                amount: { $ifNull: ["$pricing.totalAmount", "$totalAmount", "$amount", 0] }
+            }},
+            { $group: {
+                _id: "$date",
+                totalEarnings: { $sum: "$amount" },
+                jobsCompleted: { $sum: 1 }
+            }},
+            { $sort: { _id: -1 } }
+        ]);
+        res.status(200).json({ success: true, earnings });
+    } catch (error) {
+        console.error('Get provider earnings error:', error);
+        res.status(500).json({ success: false, message: 'Server error fetching earnings' });
+    }
+};
+
 module.exports = {
     getProviderDashboard,
     getProviderServices,
@@ -493,5 +578,8 @@ module.exports = {
     deleteService,
     getProviderBookings,
     updateBookingStatus,
-    getProviderReviews
+    getProviderReviews,
+    getProviderEarnings,
+    getProviderProfile,
+    updateProviderProfile
 };

@@ -1,5 +1,444 @@
+console.log('Track Service JS loaded');
 // User Dashboard JavaScript
 class UserDashboard {
+    // Logout logic
+    logout() {
+        localStorage.removeItem('token');
+        window.location.href = '/login.html';
+    }
+    // Show stats card only when explicitly called
+    showStatsCard() {
+        const card = document.getElementById('userStatsCardContainer');
+        if (card) card.style.display = '';
+        this.renderUserStats();
+    }
+
+    // Calculate and display stats
+    async renderUserStats() {
+        let bookings = [];
+        let reviews = [];
+        try {
+            const token = localStorage.getItem('token');
+            const bookingsRes = await fetch('/api/bookings', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (bookingsRes.ok) {
+                const data = await bookingsRes.json();
+                bookings = data.bookings || [];
+                console.log('[Stats Debug] Bookings fetched:', bookings);
+            } else {
+                console.warn('[Stats Debug] Bookings fetch failed:', bookingsRes.status);
+            }
+        } catch (e) {
+            console.error('[Stats Debug] Bookings fetch error:', e);
+        }
+        try {
+            const token = localStorage.getItem('token');
+            const reviewsRes = await fetch('/api/reviews', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (reviewsRes.ok) {
+                const data = await reviewsRes.json();
+                reviews = data.reviews || [];
+                console.log('[Stats Debug] Reviews fetched:', reviews);
+            } else {
+                console.warn('[Stats Debug] Reviews fetch failed:', reviewsRes.status);
+            }
+        } catch (e) {
+            console.error('[Stats Debug] Reviews fetch error:', e);
+        }
+        // Total bookings
+        document.getElementById('statsTotalBookings').textContent = bookings.length;
+        // Most booked service
+        let mostBooked = 'N/A';
+        if (bookings.length) {
+            const serviceCounts = {};
+            bookings.forEach(b => {
+                const name = b.service?.name || b.serviceName || 'Unknown';
+                serviceCounts[name] = (serviceCounts[name] || 0) + 1;
+            });
+            mostBooked = Object.entries(serviceCounts).sort((a,b) => b[1]-a[1])[0][0];
+        }
+        document.getElementById('statsMostBooked').textContent = mostBooked;
+        // Average rating
+        let avgRating = 'N/A';
+        if (reviews.length) {
+            const sum = reviews.reduce((acc, r) => acc + (r.rating || 0), 0);
+            avgRating = (sum / reviews.length).toFixed(2);
+        }
+        document.getElementById('statsAvgRating').textContent = avgRating;
+        // Debug output for summary
+        console.log('[Stats Debug] Summary:', {
+            totalBookings: bookings.length,
+            mostBooked,
+            avgRating,
+        });
+    }
+    async trackBooking(bookingId) {
+        console.log('[TRACK BOOKING] Called with bookingId:', bookingId);
+        const fetchUrl = `/api/users/bookings/${bookingId}/track`;
+        // Create modal if not present
+        let modal = document.getElementById('trackServiceModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'trackServiceModal';
+            modal.className = 'modal fade';
+            modal.innerHTML = `
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Track Service Progress</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body" id="trackServiceModalBody">
+                            <div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><div>Loading service status...</div></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        const modalBody = document.getElementById('trackServiceModalBody');
+        if (window.bootstrap) {
+            const modalInstance = window.bootstrap.Modal.getOrCreateInstance(modal);
+            modalInstance.show();
+        }
+        // Show loading
+        if (modalBody) {
+            modalBody.innerHTML = `<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><div>Loading service status...</div></div>`;
+        }
+        try {
+            const token = localStorage.getItem('token');
+            console.log('[TRACK BOOKING] Fetching:', fetchUrl);
+            const response = await fetch(fetchUrl, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            console.log('[TRACK BOOKING] Fetch response status:', response.status);
+            if (response.ok) {
+                const data = await response.json();
+                console.log('[TRACK BOOKING] Fetched data:', data);
+                // Render timeline UI
+                if (modalBody) {
+                    modalBody.innerHTML = this.renderStatusTimeline(data);
+                }
+            } else {
+                const errorText = await response.text();
+                console.error('[TRACK BOOKING] Failed to fetch service status:', response.status, errorText);
+                if (modalBody) modalBody.innerHTML = `<div class='text-danger'>Failed to fetch service status.<br>${errorText}</div>`;
+            }
+        } catch (err) {
+            console.error('[TRACK BOOKING] Error loading service status:', err);
+            if (modalBody) modalBody.innerHTML = `<div class='text-danger'>Error loading service status.<br>${err}</div>`;
+        }
+    }
+
+    // Helper to render a status timeline/progress tracker
+    renderStatusTimeline(data) {
+        // Define all possible steps
+        const steps = [
+            { key: 'provider_assigned', label: 'Provider Assigned', icon: 'fa-user-check' },
+            { key: 'service_accepted', label: 'Service Accepted', icon: 'fa-calendar-check' },
+            { key: 'in_progress', label: 'Service In Progress', icon: 'fa-tools' },
+            { key: 'completed', label: 'Service Completed', icon: 'fa-check-circle' }
+        ];
+        // Map backend status to step index
+        let currentStep = 0;
+        if (data.status === 'confirmed') currentStep = 1;
+        else if (data.status === 'in_progress') currentStep = 2;
+        else if (data.status === 'completed') currentStep = 3;
+
+        // Timeline HTML
+        let timeline = `<div class="timeline-tracker">`;
+        steps.forEach((step, idx) => {
+            let state = '';
+            if (idx < currentStep) state = 'completed';
+            else if (idx === currentStep) state = 'active';
+            timeline += `
+                <div class="timeline-step ${state}">
+                    <div class="timeline-icon"><i class="fas ${step.icon}"></i></div>
+                    <div class="timeline-label">${step.label}</div>
+                </div>
+            `;
+        });
+        timeline += `</div>`;
+
+        // Optionally show provider info and current status
+        let details = `<div class="mt-4">
+            <b>Current Status:</b> ${data.statusLabel || data.status}<br>
+            ${data.provider ? `<b>Provider:</b> ${data.provider.name}` : ''}
+        </div>`;
+
+        // Add some simple CSS for the timeline
+        timeline += `
+        <style>
+        .timeline-tracker {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin: 30px 0 10px 0;
+        }
+        .timeline-step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+        .timeline-step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            top: 18px;
+            left: 50%;
+            width: 100%;
+            height: 4px;
+            background: #dee2e6;
+            z-index: 0;
+        }
+        .timeline-step.completed .timeline-icon, .timeline-step.active .timeline-icon {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .timeline-step .timeline-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #dee2e6;
+            color: #6c757d;
+            font-size: 18px;
+            margin-bottom: 8px;
+            z-index: 1;
+            position: relative;
+        }
+        .timeline-step.completed .timeline-icon {
+            background: #198754;
+        }
+        .timeline-step.active .timeline-icon {
+            background: #0d6efd;
+        }
+        .timeline-step.completed .timeline-label, .timeline-step.active .timeline-label {
+            font-weight: bold;
+            color: #0d6efd;
+        }
+        .timeline-label {
+            font-size: 14px;
+            margin-top: 2px;
+        }
+        </style>
+        `;
+        return timeline + details;
+    }
+    // --- FIND SERVICES MODAL: SIMPLE LIST ---
+    setupFindServicesModal() {
+        const servicesGrid = document.getElementById('servicesGrid');
+        this._allServices = [];
+        const modal = document.getElementById('servicesModal');
+        if (modal) {
+            modal.addEventListener('show.bs.modal', async () => {
+                servicesGrid.innerHTML = '<div class="col-12 text-center py-5"><div class="spinner-border text-primary" role="status"></div><div>Loading services...</div></div>';
+                await this.loadAllServicesForModal();
+                this.renderServicesSimpleList(this._allServices);
+            });
+        }
+    }
+
+    // (already defined above, remove duplicate and broken code)
+    setupQuickActions() {
+        // Find Services
+        const findServicesBtn = document.getElementById('quickFindServicesBtn');
+        if (findServicesBtn) {
+            findServicesBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                // Open services modal if exists, else scroll to availableServices
+                const modal = document.getElementById('servicesModal');
+                if (modal && window.bootstrap) {
+                    const modalInstance = window.bootstrap.Modal.getOrCreateInstance(modal);
+                    modalInstance.show();
+                } else {
+                    const section = document.getElementById('availableServices');
+                    if (section) section.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        }
+
+        // Book Service (same as Find Services for now)
+        const bookServiceBtn = document.getElementById('quickBookServiceBtn');
+        if (bookServiceBtn) {
+            bookServiceBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const modal = document.getElementById('servicesModal');
+                if (modal && window.bootstrap) {
+                    const modalInstance = window.bootstrap.Modal.getOrCreateInstance(modal);
+                    modalInstance.show();
+                } else {
+                    const section = document.getElementById('availableServices');
+                    if (section) section.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        }
+
+        // View Bookings
+        const viewBookingsBtn = document.getElementById('quickViewBookingsBtn');
+        if (viewBookingsBtn) {
+            viewBookingsBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                window.location.href = '/user/booking.html';
+            });
+        }
+
+        // Update Profile quick action
+        const updateProfileBtn = document.getElementById('quickUpdateProfileBtn');
+        if (updateProfileBtn) {
+            updateProfileBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const section = document.getElementById('profileSection');
+                if (section) {
+                    section.style.display = '';
+                    section.scrollIntoView({ behavior: 'smooth' });
+                    // Prefill form with user data
+                    const user = this.app.user;
+                    document.getElementById('profileName').value = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+                    document.getElementById('profileEmail').value = user.email || '';
+                } else {
+                    alert('Profile section not found!');
+                }
+            });
+        }
+        // Handle profile form submission
+        const profileForm = document.getElementById('profileForm');
+        if (profileForm) {
+            profileForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                // Always use separate fields
+                const firstName = document.getElementById('profileFirstName').value.trim();
+                const lastName = document.getElementById('profileLastName').value.trim();
+                const email = document.getElementById('profileEmail').value.trim();
+                const phone = document.getElementById('profilePhone').value.trim();
+                const street = document.getElementById('profileStreet').value.trim();
+                const city = document.getElementById('profileCity').value.trim();
+                const state = document.getElementById('profileState').value.trim();
+                const zipCode = document.getElementById('profileZip').value.trim();
+                const token = localStorage.getItem('token');
+                const body = {
+                    firstName,
+                    lastName,
+                    email,
+                    phone,
+                    address: { street, city, state, zipCode }
+                };
+                // Debug: print token and user context
+                console.log('[Profile Update] Token:', token);
+                console.log('[Profile Update] User context:', this.app.user);
+                try {
+                    const response = await fetch('/api/user/profile', {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(body)
+                    });
+                    if (response.ok) {
+                        const data = await response.json();
+                        alert('Profile updated successfully!');
+                        // Fetch latest user profile from backend
+                        try {
+                            const token = localStorage.getItem('token');
+                            const profileRes = await fetch('/api/user/profile', {
+                                method: 'GET',
+                                headers: {
+                                    'Authorization': `Bearer ${token}`,
+                                    'Content-Type': 'application/json'
+                                }
+                            });
+                            if (profileRes.ok) {
+                                const profileData = await profileRes.json();
+                                this.app.user = profileData.user;
+                                localStorage.setItem('user', JSON.stringify(this.app.user));
+                                this.updateUserInfo();
+                            } else {
+                                alert('Failed to fetch updated profile');
+                            }
+                        } catch (err) {
+                            alert('Error fetching updated profile: ' + err);
+                        }
+                    } else {
+                        const errorText = await response.text();
+                        alert('Failed to update profile: ' + errorText);
+                    }
+                } catch (err) {
+                    alert('Error updating profile: ' + err);
+                }
+            });
+        }
+    }
+    // Fetch all bookings and update dashboard cards
+    async refreshDashboardStats() {
+        try {
+            const token = localStorage.getItem('token');
+            let allBookings = [];
+            let page = 1;
+            let totalPages = 1;
+            do {
+                const response = await fetch(`/api/bookings?page=${page}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    const bookings = data.bookings || data || [];
+                    allBookings = allBookings.concat(bookings);
+                    totalPages = data.pages || 1;
+                    page++;
+                } else {
+                    break;
+                }
+            } while (page <= totalPages);
+            if (allBookings.length > 0) {
+                const bookings = allBookings;
+                let totalBookings = bookings.length;
+                let completedBookings = 0;
+                let pendingBookings = 0;
+                let activeBookings = 0;
+                let totalSpent = 0;
+                if (!Array.isArray(bookings) || bookings.length === 0) {
+                    console.warn('[DEBUG] Bookings array is empty or not an array:', bookings);
+                } else {
+                    console.log('[DEBUG] Bookings fetched:', bookings);
+                    console.log('[DEBUG] Booking summary:', bookings.map(b => ({status: b.status, amount: b.pricing?.totalAmount || b.pricing?.baseAmount || 0, id: b._id})));
+                }
+                bookings.forEach(b => {
+                    if (b.status === 'completed') {
+                        completedBookings++;
+                        totalSpent += b.pricing?.totalAmount || b.pricing?.baseAmount || 0;
+                    }
+                    if (b.status === 'pending' || b.status === 'confirmed') {
+                        pendingBookings++;
+                        activeBookings++;
+                    }
+                });
+                // Update DOM
+                const totalBookingsEl = document.getElementById('totalBookings');
+                if (totalBookingsEl) totalBookingsEl.textContent = totalBookings;
+                const completedBookingsEl = document.getElementById('completedBookings');
+                if (completedBookingsEl) completedBookingsEl.textContent = completedBookings;
+                const pendingBookingsEl = document.getElementById('pendingBookings');
+                if (pendingBookingsEl) pendingBookingsEl.textContent = pendingBookings;
+                const activeBookingsEl = document.getElementById('activeBookings');
+                if (activeBookingsEl) activeBookingsEl.textContent = activeBookings;
+                const totalSpentEl = document.getElementById('totalSpent');
+                if (totalSpentEl) totalSpentEl.textContent = `$${totalSpent.toFixed(2)}`;
+                console.log('✅ User dashboard cards updated:', { totalBookings, completedBookings, pendingBookings, activeBookings, totalSpent });
+            }
+        } catch (error) {
+            console.error('❌ Error refreshing dashboard stats:', error);
+        }
+    }
     constructor() {
         this.app = {
             user: null,
@@ -13,10 +452,13 @@ class UserDashboard {
     }
 
     init() {
-        this.checkAuthentication();
-        this.setupEventListeners();
-        this.loadDashboardData();
-        this.initSidebar();
+    this.setupFindServicesModal();
+    this.checkAuthentication();
+    this.setupEventListeners();
+    this.loadDashboardData();
+    this.refreshDashboardStats();
+    this.setupQuickActions();
+    this.initSidebar();
     }
 
     checkAuthentication() {
@@ -90,39 +532,12 @@ class UserDashboard {
             this.loadAvailableServices(),
             this.loadRecentActivity()
         ]);
+        // Also refresh dashboard cards after loading data
+        this.refreshDashboardStats();
     }
 
     async loadStats() {
-        try {
-            const token = localStorage.getItem('token');
-            const response = await fetch('/api/users/dashboard', {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                }
-            });
-            
-            if (response.ok) {
-                const result = await response.json();
-                if (result.success) {
-                    this.updateStats(result.data.stats || {});
-                    // Also store user data
-                    if (result.data.user) {
-                        localStorage.setItem('user', JSON.stringify(result.data.user));
-                    }
-                } else {
-                    // Default stats for new users
-                    this.updateStats({});
-                }
-            } else {
-                // Default stats for new users
-                this.updateStats({});
-            }
-        } catch (error) {
-            console.error('Error loading stats:', error);
-            // Default stats for new users
-            this.updateStats({});
-        }
+        // No-op: stats now handled by refreshDashboardStats
     }
 
     updateStats(stats) {
@@ -178,7 +593,7 @@ class UserDashboard {
         try {
             console.log('📋 Loading recent bookings for dashboard...');
             const token = localStorage.getItem('token');
-            const response = await fetch('/api/user/bookings', {
+            const response = await fetch('/api/bookings', {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
@@ -190,9 +605,17 @@ class UserDashboard {
             if (response.ok) {
                 const data = await response.json();
                 console.log('✅ Recent bookings API response:', data);
-                const bookings = data.bookings || data || [];
+                // Patch: Ensure all bookings are shown, regardless of status or missing fields
+                let bookings = data.bookings || data || [];
+                // Remove any filtering by status or missing fields
+                // If you want to show only the most recent, sort by date descending
+                bookings = bookings.sort((a, b) => {
+                    const dateA = new Date(a.scheduledDate || a.createdAt || 0);
+                    const dateB = new Date(b.scheduledDate || b.createdAt || 0);
+                    return dateB - dateA;
+                });
                 console.log('📋 Recent bookings count:', bookings.length);
-                this.renderRecentBookings(bookings.slice(0, 5)); // Show only first 5
+                this.renderRecentBookings(bookings.slice(0, 5)); // Show only first 5, but all statuses
             } else {
                 console.log('❌ Recent bookings API error:', response.status);
                 this.renderRecentBookings([]);
@@ -204,8 +627,9 @@ class UserDashboard {
     }
 
     renderRecentBookings(bookings) {
-        const container = document.getElementById('recentBookings');
-        if (!container) return;
+    const container = document.getElementById('recentBookings');
+    if (!container) return;
+    console.log('[DEBUG] renderRecentBookings called with:', bookings.map(b => b._id));
 
         if (bookings.length === 0) {
             container.innerHTML = '<p class="text-center text-muted">No recent bookings found.</p>';
@@ -221,9 +645,10 @@ class UserDashboard {
             const bookingTime = booking.scheduledTime || 'TBD';
             const amount = booking.pricing?.totalAmount || booking.pricing?.baseAmount || 0;
             const statusInfo = this.getStatusInfo(booking.status);
-            
+            const realBookingId = booking._id;
+            const shortBookingId = booking.bookingId || (booking._id ? booking._id.slice(-8) : '');
             return `
-            <div class="booking-item border rounded p-3 mb-3" data-booking-id="${booking._id}">
+            <div class="booking-item border rounded p-3 mb-3" data-booking-id="${realBookingId}">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="flex-grow-1">
                         <div class="d-flex align-items-center mb-2">
@@ -237,41 +662,76 @@ class UserDashboard {
                             <i class="fas fa-calendar me-1"></i>${bookingDate} at ${bookingTime}
                         </p>
                         <p class="text-muted mb-0">
-                            <i class="fas fa-tag me-1"></i>Booking ID: ${booking.bookingId || booking._id.slice(-8)}
+                            <i class="fas fa-tag me-1"></i>Booking ID: ${shortBookingId}
                         </p>
                     </div>
                     <div class="text-end">
-                        <div class="mb-2">
-                            <strong class="text-success">$${amount.toFixed(2)}</strong>
-                        </div>
-                        <small class="text-muted">${this.timeAgo(booking.createdAt)}</small>
                     </div>
                 </div>
                 <div class="mt-3 d-flex gap-2 flex-wrap">
-                    <button class="btn btn-sm btn-outline-primary" onclick="userDashboard.viewBookingDetailsModal('${booking._id}')">
+                    <button class="btn btn-sm btn-outline-primary" onclick="userDashboard.viewBookingDetailsModal('${realBookingId}')">
                         <i class="fas fa-eye me-1"></i>View Details
                     </button>
                     ${booking.status === 'pending' ? `
-                        <button class="btn btn-sm btn-outline-danger" onclick="userDashboard.cancelBooking('${booking._id}')">
+                        <button class="btn btn-sm btn-outline-danger" onclick="userDashboard.cancelBooking('${realBookingId}')">
                             <i class="fas fa-times me-1"></i>Cancel
                         </button>
                     ` : ''}
                     ${booking.status === 'completed' && !booking.rating?.customerRating ? `
-                        <button class="btn btn-sm btn-outline-success" onclick="userDashboard.openReviewModal('${booking._id}')">
+                        <button class="btn btn-sm btn-outline-success" onclick="userDashboard.openReviewModal('${realBookingId}')">
                             <i class="fas fa-star me-1"></i>Leave Review
                         </button>
                     ` : ''}
-                    ${booking.status === 'confirmed' ? `
-                        <button class="btn btn-sm btn-outline-info" onclick="userDashboard.trackBooking('${booking._id}')">
-                            <i class="fas fa-truck me-1"></i>Track Service
-                        </button>
-                    ` : ''}
+                    <button class="btn btn-sm btn-outline-info btn-track-service" data-booking-id="${realBookingId}">
+                        <i class="fas fa-truck me-1"></i>Track Service
+                    </button>
                 </div>
             </div>
             `;
         }).join('');
 
         container.innerHTML = bookingsHTML;
+        // Attach event listener for Track Service buttons
+        // Use event delegation to handle Track Service button clicks
+        container.removeEventListener('click', this._trackServiceHandler); // Remove previous if any
+        this._trackServiceHandler = async (e) => {
+            const btn = e.target.closest('.btn-track-service');
+            if (btn) {
+                const bookingId = btn.getAttribute('data-booking-id');
+                console.log('[Track Service Button Clicked] bookingId:', bookingId);
+                // Remove any existing timeline
+                document.querySelectorAll('.booking-timeline').forEach(el => el.remove());
+                // Find the booking card
+                const bookingCard = btn.closest('.booking-item');
+                if (!bookingCard) return;
+                // Show loading timeline below the card
+                const timelineDiv = document.createElement('div');
+                timelineDiv.className = 'booking-timeline p-3';
+                timelineDiv.innerHTML = `<div class="text-center py-2"><div class="spinner-border text-primary" role="status"></div><div>Loading service status...</div></div>`;
+                bookingCard.appendChild(timelineDiv);
+                // Fetch timeline data
+                try {
+                    const token = localStorage.getItem('token');
+                    const fetchUrl = `/api/users/bookings/${bookingId}/track`;
+                    const response = await fetch(fetchUrl, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    if (response.ok) {
+                        const data = await response.json();
+                        timelineDiv.innerHTML = this.renderStatusTimeline(data);
+                    } else {
+                        const errorText = await response.text();
+                        timelineDiv.innerHTML = `<div class='text-danger'>Failed to fetch service status.<br>${errorText}</div>`;
+                    }
+                } catch (err) {
+                    timelineDiv.innerHTML = `<div class='text-danger'>Error loading service status.<br>${err}</div>`;
+                }
+            }
+        };
+        container.addEventListener('click', this._trackServiceHandler);
     }
 
     async loadAvailableServices() {
@@ -358,9 +818,18 @@ class UserDashboard {
 
     async loadRecentActivity() {
         try {
-            const response = await this.app.apiCall('/users/recent-activity');
+            const token = localStorage.getItem('token');
+            const response = await fetch('/api/users/recent-activity', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
             if (response.ok) {
-                this.renderRecentActivity(response.data);
+                const data = await response.json();
+                this.renderRecentActivity(data.activities || []);
+            } else {
+                console.error('Failed to load recent activity:', response.statusText);
             }
         } catch (error) {
             console.error('Error loading recent activity:', error);
@@ -488,18 +957,23 @@ class UserDashboard {
         };
 
         try {
-            const response = await this.app.apiCall('/bookings', {
+            const token = localStorage.getItem('token');
+            const response = await fetch('/api/bookings', {
                 method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
                 body: JSON.stringify(bookingData)
             });
-
-            if (response.ok) {
+            const data = await response.json();
+            if (response.ok && data.success) {
                 this.app.showAlert('Booking created successfully!', 'success');
                 const modal = bootstrap.Modal.getInstance(document.getElementById('bookingModal'));
                 modal.hide();
                 this.loadDashboardData(); // Refresh data
             } else {
-                this.app.showAlert(response.data.message || 'Failed to create booking', 'error');
+                this.app.showAlert(data.message || 'Failed to create booking', 'error');
             }
         } catch (error) {
             console.error('Error creating booking:', error);
@@ -511,15 +985,20 @@ class UserDashboard {
         if (!confirm('Are you sure you want to cancel this booking?')) return;
 
         try {
-            const response = await this.app.apiCall(`/bookings/${bookingId}/cancel`, {
-                method: 'PATCH'
+            const token = localStorage.getItem('token');
+            const response = await fetch(`/api/bookings/${bookingId}/cancel`, {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
             });
-
-            if (response.ok) {
+            const data = await response.json();
+            if (response.ok && data.success) {
                 this.app.showAlert('Booking cancelled successfully', 'success');
                 this.loadDashboardData();
             } else {
-                this.app.showAlert(response.data.message || 'Failed to cancel booking', 'error');
+                this.app.showAlert(data.message || 'Failed to cancel booking', 'error');
             }
         } catch (error) {
             console.error('Error cancelling booking:', error);
@@ -630,18 +1109,23 @@ class UserDashboard {
         }
 
         try {
-            const response = await this.app.apiCall('/reviews', {
+            const token = localStorage.getItem('token');
+            const response = await fetch('/api/reviews', {
                 method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
                 body: JSON.stringify(reviewData)
             });
-
-            if (response.ok) {
+            const data = await response.json();
+            if (response.ok && data.success) {
                 this.app.showAlert('Review submitted successfully!', 'success');
                 const modal = bootstrap.Modal.getInstance(document.getElementById('reviewModal'));
                 modal.hide();
                 this.loadDashboardData();
             } else {
-                this.app.showAlert(response.data.message || 'Failed to submit review', 'error');
+                this.app.showAlert(data.message || 'Failed to submit review', 'error');
             }
         } catch (error) {
             console.error('Error submitting review:', error);
@@ -662,6 +1146,15 @@ class UserDashboard {
                 this.handleNavigation(e.target);
             }
         });
+
+        // Logout button in sidebar
+        const sidebarLogoutBtn = document.getElementById('sidebarLogoutBtn');
+        if (sidebarLogoutBtn) {
+            sidebarLogoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.logout();
+            });
+        }
 
         // Find Services functionality
         const findServicesBtn = document.getElementById('findServicesBtn');
@@ -1023,9 +1516,106 @@ class UserDashboard {
     }
 
     async openBookingModal(service = null) {
-        const modal = this.createBookingModal(service);
-        const bsModal = new bootstrap.Modal(modal);
-        bsModal.show();
+        // Use static modal container
+        const modal = document.getElementById('bookingModal');
+        if (!modal) return;
+        const formContent = modal.querySelector('#bookingFormContent');
+        if (!formContent) return;
+
+        // Build booking form HTML (cleaned up)
+        let bookingFormHtml = '';
+        if (!service) {
+            bookingFormHtml += `
+                <div class="mb-3">
+                    <label class="form-label">Select Service</label>
+                    <select class="form-select" name="serviceId" required>
+                        <option value="">Choose a service...</option>
+                    </select>
+                </div>
+            `;
+        } else {
+            bookingFormHtml += `<input type="hidden" name="serviceId" value="${service._id}">`;
+        }
+        bookingFormHtml += `
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Preferred Date</label>
+                    <input type="date" class="form-control" name="preferredDate" required min="${new Date().toISOString().split('T')[0]}">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Preferred Time</label>
+                    <select class="form-select" name="preferredTime" required>
+                        <option value="">Select time...</option>
+                        <option value="09:00">9:00 AM</option>
+                        <option value="10:00">10:00 AM</option>
+                        <option value="11:00">11:00 AM</option>
+                        <option value="12:00">12:00 PM</option>
+                        <option value="13:00">1:00 PM</option>
+                        <option value="14:00">2:00 PM</option>
+                        <option value="15:00">3:00 PM</option>
+                        <option value="16:00">4:00 PM</option>
+                        <option value="17:00">5:00 PM</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Service Address</label>
+                <textarea class="form-control" name="address" rows="3" placeholder="Enter your complete address..." required></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Description of Work</label>
+                <textarea class="form-control" name="description" rows="4" placeholder="Please describe what needs to be done..." required></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Estimated Price</label>
+                <input type="number" class="form-control" name="estimatedPrice" value="${service && (service.basePrice || service.price) ? (service.basePrice || service.price) : 0}">
+                <div class="form-text">Final price will be confirmed by the service provider</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Payment Method</label>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="paymentMethod" value="card" id="payCard" checked>
+                    <label class="form-check-label" for="payCard">Credit/Debit Card</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="paymentMethod" value="cash" id="payCash">
+                    <label class="form-check-label" for="payCash">Cash on Service</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="paymentMethod" value="paypal" id="payPaypal">
+                    <label class="form-check-label" for="payPaypal">PayPal</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="paymentMethod" value="bank" id="payBank">
+                    <label class="form-check-label" for="payBank">Bank Transfer</label>
+                </div>
+            </div>
+            <div id="cardDetailsSection">
+                <div class="mb-3">
+                    <label class="form-label">Card Number</label>
+                    <input type="text" class="form-control" name="cardNumber" placeholder="1234 5678 9012 3456">
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Expiry Date</label>
+                        <input type="text" class="form-control" name="expiryDate" placeholder="MM/YY">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">CVV</label>
+                        <input type="text" class="form-control" name="cvv" placeholder="123">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Cardholder Name</label>
+                    <input type="text" class="form-control" name="cardholderName" placeholder="John Doe">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="bookServiceBtn">Book Service</button>
+            </div>
+        `;
+        formContent.innerHTML = bookingFormHtml;
 
         // If no specific service, load available services for dropdown
         if (!service) {
@@ -1036,9 +1626,8 @@ class UserDashboard {
                     }
                 });
                 const data = await response.json();
-                
                 if (response.ok && data.services) {
-                    const serviceSelect = modal.querySelector('select[name="serviceId"]');
+                    const serviceSelect = formContent.querySelector('select[name="serviceId"]');
                     if (serviceSelect) {
                         serviceSelect.innerHTML = '<option value="">Choose a service...</option>' +
                             data.services.map(srv => {
@@ -1046,11 +1635,10 @@ class UserDashboard {
                                 const name = srv.name || srv.title || 'Unnamed Service';
                                 return `<option value="${srv._id}" data-price="${price}">${name} - $${price}</option>`;
                             }).join('');
-                        
                         // Update price when service is selected
                         serviceSelect.addEventListener('change', (e) => {
                             const selectedOption = e.target.selectedOptions[0];
-                            const priceInput = modal.querySelector('input[name="estimatedPrice"]');
+                            const priceInput = formContent.querySelector('input[name="estimatedPrice"]');
                             if (selectedOption && priceInput) {
                                 priceInput.value = selectedOption.dataset.price || 0;
                             }
@@ -1061,169 +1649,35 @@ class UserDashboard {
                 console.error('Error loading services for booking:', error);
             }
         }
-    }
 
-    createBookingModal(service) {
-        const existingModal = document.getElementById('bookingModal');
-        if (existingModal) existingModal.remove();
-
-        const modal = document.createElement('div');
-        modal.className = 'modal fade';
-        modal.id = 'bookingModal';
-        modal.innerHTML = `
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Book Service${service ? ': ' + service.title : ''}</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <form id="bookingForm">
-                            ${service ? `<input type="hidden" name="serviceId" value="${service._id}">` : ''}
-                            
-                            ${!service ? `
-                            <div class="mb-3">
-                                <label class="form-label">Select Service</label>
-                                <select class="form-select" name="serviceId" required>
-                                    <option value="">Choose a service...</option>
-                                </select>
-                            </div>
-                            ` : ''}
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Preferred Date</label>
-                                    <input type="date" class="form-control" name="preferredDate" required min="${new Date().toISOString().split('T')[0]}">
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Preferred Time</label>
-                                    <select class="form-select" name="preferredTime" required>
-                                        <option value="">Select time...</option>
-                                        <option value="09:00">9:00 AM</option>
-                                        <option value="10:00">10:00 AM</option>
-                                        <option value="11:00">11:00 AM</option>
-                                        <option value="12:00">12:00 PM</option>
-                                        <option value="13:00">1:00 PM</option>
-                                        <option value="14:00">2:00 PM</option>
-                                        <option value="15:00">3:00 PM</option>
-                                        <option value="16:00">4:00 PM</option>
-                                        <option value="17:00">5:00 PM</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Service Address</label>
-                                <textarea class="form-control" name="address" rows="3" placeholder="Enter your complete address..." required></textarea>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Description of Work</label>
-                                <textarea class="form-control" name="description" rows="4" placeholder="Please describe what needs to be done..." required></textarea>
-                            </div>
-
-                            <div class="mb-4">
-                                <label class="form-label">Estimated Price</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">$</span>
-                                    <input type="number" class="form-control" name="estimatedPrice" value="${service?.price || service?.basePrice || 0}" min="0" step="0.01" ${service ? 'readonly' : 'required'}>
-                                </div>
-                                <small class="text-muted">Final price will be confirmed by the service provider</small>
-                            </div>
-
-                            <div class="payment-section">
-                                <h6 class="mb-3">Payment Method</h6>
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="radio" name="paymentMethod" id="payCard" value="card" checked>
-                                            <label class="form-check-label" for="payCard">
-                                                <i class="fas fa-credit-card me-2"></i>Credit/Debit Card
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="radio" name="paymentMethod" id="payPaypal" value="paypal">
-                                            <label class="form-check-label" for="payPaypal">
-                                                <i class="fab fa-paypal me-2"></i>PayPal
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="radio" name="paymentMethod" id="payCash" value="cash">
-                                            <label class="form-check-label" for="payCash">
-                                                <i class="fas fa-money-bill-wave me-2"></i>Cash on Service
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="radio" name="paymentMethod" id="payBank" value="bank">
-                                            <label class="form-check-label" for="payBank">
-                                                <i class="fas fa-university me-2"></i>Bank Transfer
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div id="cardPaymentDetails" class="payment-details mt-3">
-                                    <div class="row">
-                                        <div class="col-md-12 mb-3">
-                                            <label class="form-label">Card Number</label>
-                                            <input type="text" class="form-control" name="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19">
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Expiry Date</label>
-                                            <input type="text" class="form-control" name="expiryDate" placeholder="MM/YY" maxlength="5">
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">CVV</label>
-                                            <input type="text" class="form-control" name="cvv" placeholder="123" maxlength="4">
-                                        </div>
-                                        <div class="col-md-12 mb-3">
-                                            <label class="form-label">Cardholder Name</label>
-                                            <input type="text" class="form-control" name="cardholderName" placeholder="John Doe">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div id="paypalPaymentDetails" class="payment-details mt-3" style="display: none;">
-                                    <div class="alert alert-info">
-                                        <i class="fab fa-paypal me-2"></i>
-                                        You will be redirected to PayPal to complete your payment after booking.
-                                    </div>
-                                </div>
-
-                                <div id="bankPaymentDetails" class="payment-details mt-3" style="display: none;">
-                                    <div class="alert alert-info">
-                                        <i class="fas fa-university me-2"></i>
-                                        Bank transfer details will be provided after booking confirmation.
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="button" class="btn btn-primary" onclick="userDashboard.submitBooking()">
-                            <i class="fas fa-calendar-check me-2"></i>Book Service
-                        </button>
-                    </div>
-                </div>
-            </div>
-        `;
-        
-        document.body.appendChild(modal);
-        
         // Setup payment method switching
-        modal.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
-            radio.addEventListener('change', () => this.handlePaymentMethod(radio.value));
+        formContent.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                // Hide card details unless 'card' is selected
+                const cardSection = formContent.querySelector('#cardDetailsSection');
+                if (e.target.value === 'card') {
+                    cardSection.style.display = '';
+                } else {
+                    cardSection.style.display = 'none';
+                }
+            });
         });
+        // Initialize card details section visibility
+        const cardSection = formContent.querySelector('#cardDetailsSection');
+        const selectedMethod = formContent.querySelector('input[name="paymentMethod"]:checked');
+        if (selectedMethod && selectedMethod.value !== 'card') {
+            cardSection.style.display = 'none';
+        } else {
+            cardSection.style.display = '';
+        }
+        // Setup Book Service button event
+        const bookBtn = formContent.querySelector('#bookServiceBtn');
+        if (bookBtn) {
+            bookBtn.onclick = () => this.submitBooking();
+        }
 
         // Setup card number formatting
-        const cardNumberInput = modal.querySelector('input[name="cardNumber"]');
+        const cardNumberInput = formContent.querySelector('input[name="cardNumber"]');
         if (cardNumberInput) {
             cardNumberInput.addEventListener('input', (e) => {
                 let value = e.target.value.replace(/\s/g, '');
@@ -1234,7 +1688,7 @@ class UserDashboard {
         }
 
         // Setup expiry date formatting
-        const expiryInput = modal.querySelector('input[name="expiryDate"]');
+        const expiryInput = formContent.querySelector('input[name="expiryDate"]');
         if (expiryInput) {
             expiryInput.addEventListener('input', (e) => {
                 let value = e.target.value.replace(/\D/g, '');
@@ -1246,15 +1700,18 @@ class UserDashboard {
         }
 
         // Setup CVV validation
-        const cvvInput = modal.querySelector('input[name="cvv"]');
+        const cvvInput = formContent.querySelector('input[name="cvv"]');
         if (cvvInput) {
             cvvInput.addEventListener('input', (e) => {
                 e.target.value = e.target.value.replace(/\D/g, '');
             });
         }
 
-        return modal;
+        // Show modal
+        const bsModal = window.bootstrap ? window.bootstrap.Modal.getOrCreateInstance(modal) : new bootstrap.Modal(modal);
+        bsModal.show();
     }
+
 
     handlePaymentMethod(method) {
         // Hide all payment details
@@ -1283,22 +1740,20 @@ class UserDashboard {
         }
 
         const formData = new FormData(form);
-        
-        // Debug: Log form data
         const formDataObject = Object.fromEntries(formData);
-        console.log('📝 Submitting booking with data:', formDataObject);
-        
+        console.log('📝 [DEBUG] Submitting booking with data:', formDataObject);
+
         // Validate required fields on frontend
         const requiredFields = ['serviceId', 'preferredDate', 'preferredTime', 'address', 'description', 'estimatedPrice', 'paymentMethod'];
         const missing = requiredFields.filter(field => !formDataObject[field]);
         if (missing.length > 0) {
-            console.error('❌ Missing required fields:', missing);
+            console.error('❌ [DEBUG] Missing required fields:', missing);
             this.showAlert(`Missing required fields: ${missing.join(', ')}`, 'error');
             return;
         }
-        
-        console.log('✅ All required fields present');
-        
+
+        console.log('✅ [DEBUG] All required fields present');
+
         try {
             const response = await fetch('/api/bookings', {
                 method: 'POST',
@@ -1310,14 +1765,17 @@ class UserDashboard {
             });
 
             const data = await response.json();
-            console.log('🔄 Booking response:', data);
+            console.log('🔄 [DEBUG] Booking response:', data);
 
             if (response.ok) {
                 // Show detailed booking confirmation
                 this.showBookingConfirmation(data.booking);
                 bootstrap.Modal.getInstance(document.getElementById('bookingModal')).hide();
-                this.loadDashboardData(); // Refresh dashboard
-                
+                // Force dashboard refresh and log
+                console.log('🔄 [DEBUG] Booking created, refreshing dashboard...');
+                await this.loadDashboardData();
+                console.log('✅ [DEBUG] Dashboard refreshed after booking creation.');
+
                 // Process payment if not cash
                 const paymentMethod = formDataObject.paymentMethod;
                 if (paymentMethod !== 'cash') {
@@ -1333,7 +1791,7 @@ class UserDashboard {
                 }
             }
         } catch (error) {
-            console.error('❌ Booking error:', error);
+            console.error('❌ [DEBUG] Booking error:', error);
             this.showAlert('Network error. Please try again.', 'error');
         }
     }
@@ -1492,9 +1950,7 @@ class UserDashboard {
                             this.loadMyBookings();
                         }
                         
-                        // Show status update notification
-                        const statusInfo = this.getStatusInfo(booking.status);
-                        this.showNotification(`📱 Booking status updated: ${statusInfo.text}`, 'info');
+                        // (Removed notification: status updates now only shown in modal)
                     }
                 }
             } catch (error) {
@@ -1645,7 +2101,7 @@ class UserDashboard {
             const token = localStorage.getItem('token');
             console.log('🔑 Token:', token ? 'exists' : 'missing');
             
-            const response = await fetch('/api/user/bookings', {
+            const response = await fetch('/api/bookings', {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
@@ -2340,27 +2796,44 @@ class UserDashboard {
     }
 
     renderReviewCard(review) {
+        let serviceId = '';
+        let serviceName = '';
+        let providerName = '';
+        if (review.service) {
+            serviceId = review.service._id || review.service.id || '';
+            serviceName = review.service.title || review.service.name || '';
+        }
+        if (review.provider) {
+            if (review.provider.firstName || review.provider.lastName) {
+                providerName = `${review.provider.firstName || ''} ${review.provider.lastName || ''}`.trim();
+            }
+            if (!providerName) {
+                providerName = review.provider.name || review.provider.fullName || review.provider.email || review.provider._id || 'Provider not available';
+            }
+        }
+        const comment = (review.review && typeof review.review.comment === 'string' && review.review.comment.length > 0)
+            ? review.review.comment
+            : 'No comment provided';
+        const rating = (review.rating && (review.rating.overall || review.rating)) || 0;
         return `
             <div class="card mb-3 review-card">
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-8">
-                            <h6 class="card-title">${review.service?.name || 'Service'}</h6>
+                            <h6 class="card-title">Service ID: ${serviceId}</h6>
+                            ${serviceName ? `<div class="mb-1"><strong>Service Name:</strong> ${serviceName}</div>` : ''}
+                            ${providerName ? `<div class="mb-1"><strong>Provider:</strong> ${providerName}</div>` : ''}
                             <div class="rating-display mb-2">
-                                ${this.renderStars(review.rating)}
-                                <span class="ms-2 text-muted">(${review.rating}/5)</span>
+                                ${this.renderStars(rating)}
+                                <span class="ms-2 text-muted">(${rating}/5)</span>
                             </div>
-                            <p class="card-text">${review.comment || 'No comment provided'}</p>
+                            <p class="card-text">${comment}</p>
                             <small class="text-muted">
                                 <i class="fas fa-calendar me-1"></i>
                                 ${new Date(review.createdAt).toLocaleDateString()}
                             </small>
                         </div>
-                        <div class="col-md-4 text-end">
-                            <button class="btn btn-sm btn-outline-primary" onclick="userDashboard.editReview('${review._id}')">
-                                <i class="fas fa-edit me-1"></i>Edit
-                            </button>
-                        </div>
+                        <!-- Edit button removed as per user request -->
                     </div>
                 </div>
             </div>
@@ -2368,6 +2841,8 @@ class UserDashboard {
     }
 
     renderUserReviewsModal(reviews) {
+        // Debug: log reviews array at modal entry
+        console.log('🟢 renderUserReviewsModal reviews:', reviews);
         const existingModal = document.getElementById('userReviewsModal');
         if (existingModal) existingModal.remove();
 
@@ -2396,20 +2871,38 @@ class UserDashboard {
     }
 
     renderUserReviewCard(review) {
+        let serviceId = '';
+        let serviceName = '';
+        let providerName = '';
+        if (review.service) {
+            serviceId = review.service._id || review.service.id || '';
+            serviceName = review.service.title || review.service.name || '';
+        }
+        if (review.provider) {
+            if (review.provider.firstName || review.provider.lastName) {
+                providerName = `${review.provider.firstName || ''} ${review.provider.lastName || ''}`.trim();
+            }
+            if (!providerName) {
+                providerName = review.provider.name || review.provider.fullName || review.provider.email || review.provider._id || 'Provider not available';
+            }
+        }
+        const comment = (review.review && typeof review.review.comment === 'string' && review.review.comment.length > 0)
+            ? review.review.comment
+            : 'No comment provided';
+        const rating = (review.rating && (review.rating.overall || review.rating)) || 0;
         return `
             <div class="card mb-3">
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-8">
-                            <h5 class="card-title">${review.review?.title || 'Review'}</h5>
+                            <h5 class="card-title">Service ID: ${serviceId}</h5>
+                            ${serviceName ? `<div class="mb-1"><strong>Service Name:</strong> ${serviceName}</div>` : ''}
+                            ${providerName ? `<div class="mb-1"><strong>Provider:</strong> ${providerName}</div>` : ''}
                             <div class="mb-2">
-                                <strong>Service:</strong> ${review.service?.title || 'N/A'}
+                                <strong>Rating:</strong> ${this.renderStars(rating)}
+                                <span class="ms-2">${rating}/5</span>
                             </div>
-                            <div class="mb-2">
-                                <strong>Rating:</strong> ${this.renderStars(review.rating?.overall || 0)}
-                                <span class="ms-2">${review.rating?.overall || 0}/5</span>
-                            </div>
-                            <p class="text-muted">${review.review?.comment || ''}</p>
+                            <p class="text-muted">${comment}</p>
                             ${review.wouldRecommend ? '<span class="badge bg-success">Recommended</span>' : ''}
                         </div>
                         <div class="col-md-4 text-end">
@@ -2466,10 +2959,6 @@ class UserDashboard {
                                 </div>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label">Review Title</label>
-                                <input type="text" class="form-control" name="title" placeholder="Brief summary of your experience" required>
-                            </div>
 
                             <div class="mb-3">
                                 <label class="form-label">Your Review</label>
@@ -2511,12 +3000,21 @@ class UserDashboard {
     async submitReview() {
         const form = document.getElementById('reviewForm');
         const formData = new FormData(form);
-        
         if (!formData.get('rating')) {
             this.showAlert('Please select a rating', 'error');
             return;
         }
-
+        // Convert recommend to boolean
+        let recommend = false;
+        if (formData.get('recommend') !== null) {
+            recommend = true;
+        }
+        const reviewPayload = {
+            bookingId: formData.get('bookingId'),
+            rating: parseInt(formData.get('rating'), 10),
+            comment: formData.get('comment'),
+            recommend: recommend
+        };
         try {
             const response = await fetch('/api/reviews', {
                 method: 'POST',
@@ -2524,11 +3022,9 @@ class UserDashboard {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${localStorage.getItem('token')}`
                 },
-                body: JSON.stringify(Object.fromEntries(formData))
+                body: JSON.stringify(reviewPayload)
             });
-
             const data = await response.json();
-
             if (response.ok) {
                 this.showAlert('Review submitted successfully!', 'success');
                 bootstrap.Modal.getInstance(document.getElementById('reviewModal')).hide();
@@ -2645,9 +3141,6 @@ class UserDashboard {
                             <div class="d-grid gap-2">
                                 <button class="btn btn-outline-primary" onclick="userDashboard.showChangePasswordModal()">
                                     <i class="fas fa-key me-2"></i>Change Password
-                                </button>
-                                <button class="btn btn-outline-info">
-                                    <i class="fas fa-bell me-2"></i>Notification Settings
                                 </button>
                                 <button class="btn btn-outline-danger">
                                     <i class="fas fa-trash me-2"></i>Delete Account
@@ -2945,8 +3438,18 @@ class UserDashboard {
     }
 
     showChangePasswordModal() {
-        console.log('Change password modal');
-        this.showAlert('Change password feature will be implemented soon!', 'info');
+        // Show the actual change password modal instead of alert
+        const changePasswordModal = document.getElementById('changePasswordModal');
+        if (changePasswordModal && window.bootstrap) {
+            const modalInstance = window.bootstrap.Modal.getOrCreateInstance(changePasswordModal);
+            const changePasswordForm = document.getElementById('changePasswordForm');
+            const changePasswordFeedback = document.getElementById('changePasswordFeedback');
+            if (changePasswordForm) changePasswordForm.reset();
+            if (changePasswordFeedback) changePasswordFeedback.style.display = 'none';
+            modalInstance.show();
+        } else {
+            this.showAlert('Change password modal not found!', 'error');
+        }
     }
 
     getStatusInfo(status) {
@@ -2990,101 +3493,6 @@ class UserDashboard {
         };
     }
 
-    trackBooking(bookingId) {
-        // Show booking tracking modal
-        this.showBookingTrackingModal(bookingId);
-    }
-
-    showBookingTrackingModal(bookingId) {
-        const booking = this.currentBookings.find(b => b._id === bookingId);
-        if (!booking) {
-            this.showAlert('Booking not found', 'error');
-            return;
-        }
-
-        const existingModal = document.getElementById('trackingModal');
-        if (existingModal) existingModal.remove();
-
-        const statusInfo = this.getStatusInfo(booking.status);
-        const modal = document.createElement('div');
-        modal.className = 'modal fade';
-        modal.id = 'trackingModal';
-        modal.innerHTML = `
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Track Your Service</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <h6>Booking ID: ${booking.bookingId || booking._id.slice(-8)}</h6>
-                            <p class="text-muted">${booking.service?.name || 'Service Request'}</p>
-                        </div>
-                        
-                        <div class="timeline">
-                            <div class="timeline-item ${booking.status !== 'pending' ? 'completed' : 'active'}">
-                                <div class="timeline-marker">
-                                    <i class="fas fa-paper-plane"></i>
-                                </div>
-                                <div class="timeline-content">
-                                    <h6>Request Submitted</h6>
-                                    <small class="text-muted">${new Date(booking.createdAt).toLocaleString()}</small>
-                                </div>
-                            </div>
-                            
-                            <div class="timeline-item ${['confirmed', 'ongoing', 'completed'].includes(booking.status) ? 'completed' : booking.status === 'rejected' ? 'failed' : ''}">
-                                <div class="timeline-marker">
-                                    <i class="fas fa-user-check"></i>
-                                </div>
-                                <div class="timeline-content">
-                                    <h6>Provider Assigned</h6>
-                                    <small class="text-muted">${booking.status === 'pending' ? 'Waiting for provider...' : 'Provider confirmed'}</small>
-                                </div>
-                            </div>
-                            
-                            <div class="timeline-item ${['ongoing', 'completed'].includes(booking.status) ? 'completed' : ''}">
-                                <div class="timeline-marker">
-                                    <i class="fas fa-tools"></i>
-                                </div>
-                                <div class="timeline-content">
-                                    <h6>Service in Progress</h6>
-                                    <small class="text-muted">${booking.status === 'ongoing' ? 'Service is being performed' : booking.status === 'completed' ? 'Service completed' : 'Not started yet'}</small>
-                                </div>
-                            </div>
-                            
-                            <div class="timeline-item ${booking.status === 'completed' ? 'completed' : ''}">
-                                <div class="timeline-marker">
-                                    <i class="fas fa-check-circle"></i>
-                                </div>
-                                <div class="timeline-content">
-                                    <h6>Service Completed</h6>
-                                    <small class="text-muted">${booking.status === 'completed' ? 'Service finished successfully' : 'Pending completion'}</small>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="alert alert-${statusInfo.badgeClass.includes('success') ? 'success' : statusInfo.badgeClass.includes('warning') ? 'warning' : 'info'} mt-3">
-                            <strong>Current Status:</strong> ${statusInfo.label}<br>
-                            <small>${statusInfo.description}</small>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        ${booking.provider && booking.status === 'confirmed' ? `
-                        <button type="button" class="btn btn-primary" onclick="userDashboard.contactProvider('${booking.provider._id}')">
-                            Contact Provider
-                        </button>
-                        ` : ''}
-                    </div>
-                </div>
-            </div>
-        `;
-        
-        document.body.appendChild(modal);
-        const bsModal = new bootstrap.Modal(modal);
-        bsModal.show();
-    }
 
     contactProvider(providerId) {
         this.showAlert('Provider contact feature will be implemented soon!', 'info');
@@ -3119,13 +3527,117 @@ function showDashboard() {
 let userDashboard;
 
 document.addEventListener('DOMContentLoaded', function() {
+    // Setup Update Profile button
+    const updateProfileBtn = document.querySelector('.btn-outline-success, .btn-update-profile');
+    if (updateProfileBtn) {
+        updateProfileBtn.addEventListener('click', async function() {
+            // Show profile section
+            document.getElementById('dashboard-section').classList.add('d-none');
+            document.getElementById('profile-section').classList.remove('d-none');
+            // Fetch latest user profile from backend
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch('/api/user/profile', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    const user = data.user || {};
+                    document.getElementById('profileFirstName').value = user.firstName || '';
+                    document.getElementById('profileLastName').value = user.lastName || '';
+                    document.getElementById('profileEmail').value = user.email || '';
+                    document.getElementById('profilePhone').value = user.phone || '';
+                    document.getElementById('profileStreet').value = (user.address && user.address.street) || '';
+                    document.getElementById('profileCity').value = (user.address && user.address.city) || '';
+                    document.getElementById('profileState').value = (user.address && user.address.state) || '';
+                    document.getElementById('profileZip').value = (user.address && user.address.zipCode) || '';
+                } else {
+                    console.error('Failed to fetch user profile');
+                }
+            } catch (err) {
+                console.error('Error fetching user profile:', err);
+            }
+        });
+    }
+
+    // Handle profile form submission
+    const profileForm = document.getElementById('profileForm');
+    if (profileForm) {
+        profileForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const firstName = document.getElementById('profileFirstName').value.trim();
+            const lastName = document.getElementById('profileLastName').value.trim();
+            const email = document.getElementById('profileEmail').value.trim();
+            const phone = document.getElementById('profilePhone').value.trim();
+            const street = document.getElementById('profileStreet').value.trim();
+            const city = document.getElementById('profileCity').value.trim();
+            const state = document.getElementById('profileState').value.trim();
+            const zipCode = document.getElementById('profileZip').value.trim();
+            const token = localStorage.getItem('token');
+            const body = {
+                firstName, lastName, email, phone,
+                address: { street, city, state, zipCode }
+            };
+            try {
+                const response = await fetch('/api/user/profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    alert('Profile updated successfully!');
+                    // Update local user data
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    // Optionally update UI
+                    document.getElementById('dashboardUserName').textContent = `${firstName} ${lastName}`;
+                    // Show dashboard again
+                    document.getElementById('profile-section').classList.add('d-none');
+                    document.getElementById('dashboard-section').classList.remove('d-none');
+                } else {
+                    const errorText = await response.text();
+                    alert('Failed to update profile: ' + errorText);
+                }
+            } catch (err) {
+                alert('Error updating profile: ' + err);
+            }
+        });
+    }
     console.log('🚀 DOM loaded, initializing UserDashboard...');
     userDashboard = new UserDashboard();
-    
-    // Make userDashboard globally accessible
     window.userDashboard = userDashboard;
-    
     console.log('✅ UserDashboard initialized and made global');
+
+    // Auto-show profile section if URL has ?profile=1 or #profile
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('profile') === '1' || window.location.hash === '#profile') {
+        setTimeout(() => {
+            const profileSection = document.getElementById('profile-section');
+            if (profileSection) {
+                profileSection.classList.remove('d-none');
+                profileSection.scrollIntoView({ behavior: 'smooth' });
+                // Prefill profile form with user data
+                const user = window.userDashboard?.app?.user || JSON.parse(localStorage.getItem('user') || '{}');
+                if (user) {
+                    document.getElementById('profileFirstName').value = user.firstName || '';
+                    document.getElementById('profileLastName').value = user.lastName || '';
+                    document.getElementById('profileEmail').value = user.email || '';
+                    document.getElementById('profilePhone').value = user.phone || '';
+                    document.getElementById('profileStreet').value = user.address?.street || '';
+                    document.getElementById('profileCity').value = user.address?.city || '';
+                    document.getElementById('profileState').value = user.address?.state || '';
+                    document.getElementById('profileZip').value = user.address?.zipCode || '';
+                }
+            }
+        }, 200);
+    }
 });
 
 // Global test function
@@ -3138,8 +3650,99 @@ window.testFindServices = function() {
     }
 };
 
+// Change Password Modal logic
+window.addEventListener('DOMContentLoaded', function() {
+    const changePasswordBtn = document.getElementById('changePasswordBtn');
+    const changePasswordModal = document.getElementById('changePasswordModal');
+    const changePasswordForm = document.getElementById('changePasswordForm');
+    const changePasswordFeedback = document.getElementById('changePasswordFeedback');
+    if (changePasswordBtn && changePasswordModal && window.bootstrap) {
+        changePasswordBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const modalInstance = window.bootstrap.Modal.getOrCreateInstance(changePasswordModal);
+            changePasswordForm.reset();
+            changePasswordFeedback.style.display = 'none';
+            modalInstance.show();
+        });
+    }
+    if (changePasswordForm) {
+        changePasswordForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            changePasswordFeedback.style.display = 'none';
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmNewPassword = document.getElementById('confirmNewPassword').value;
+            if (newPassword !== confirmNewPassword) {
+                changePasswordFeedback.textContent = 'New passwords do not match.';
+                changePasswordFeedback.style.display = 'block';
+                return;
+            }
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('/api/auth/change-password', {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ currentPassword, newPassword })
+                });
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    changePasswordFeedback.textContent = 'Password changed successfully!';
+                    changePasswordFeedback.classList.remove('text-danger');
+                    changePasswordFeedback.classList.add('text-success');
+                    changePasswordFeedback.style.display = 'block';
+                    setTimeout(() => {
+                        window.bootstrap.Modal.getOrCreateInstance(changePasswordModal).hide();
+                    }, 1200);
+                } else {
+                    changePasswordFeedback.textContent = result.message || 'Failed to change password.';
+                    changePasswordFeedback.classList.remove('text-success');
+                    changePasswordFeedback.classList.add('text-danger');
+                    changePasswordFeedback.style.display = 'block';
+                }
+            } catch (err) {
+                changePasswordFeedback.textContent = 'Error: ' + err;
+                changePasswordFeedback.classList.remove('text-success');
+                changePasswordFeedback.classList.add('text-danger');
+                changePasswordFeedback.style.display = 'block';
+            }
+        });
+    }
+});
+
 // Test function for My Bookings modal
 window.testMyBookingsModal = function() {
+// Event delegation for Delete Account button
+// Bulletproof event delegation for Delete Account button
+document.body.addEventListener('click', async function(e) {
+    const btn = e.target.closest('.btn-delete-account');
+    if (btn) {
+        console.log('🚨 Delete Account button clicked (body delegation)');
+        if (!confirm('Are you sure you want to delete your account? This action cannot be undone.')) return;
+        const token = localStorage.getItem('token');
+        try {
+            const response = await fetch('/api/user/profile', {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            if (response.ok) {
+                alert('Your account has been deleted.');
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/login.html';
+            } else {
+                alert('Failed to delete account. Please try again.');
+            }
+        } catch (err) {
+            alert('Error deleting account: ' + err);
+        }
+    }
+});
     console.log('🧪 Testing My Bookings Modal...');
     const contentElement = document.getElementById('myBookingsContent');
     if (contentElement) {

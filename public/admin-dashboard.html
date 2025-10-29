@@ -25,124 +25,81 @@
                     </a>
                 </li>
                 <li class="sidebar-nav-item">
-                    <a href="#" class="sidebar-nav-link">
-                        <i class="fas fa-users"></i>
-                        <span>User Management</span>
-                    </a>
-                </li>
-                <li class="sidebar-nav-item">
-                    <a href="#" class="sidebar-nav-link">
-                        <i class="fas fa-concierge-bell"></i>
-                        <span>Service Management</span>
-                    </a>
-                </li>
-                <li class="sidebar-nav-item">
-                    <a href="#" class="sidebar-nav-link">
-                        <i class="fas fa-calendar-alt"></i>
-                        <span>Booking Management</span>
-                    </a>
-                </li>
-                <li class="sidebar-nav-item">
-                    <a href="#" class="sidebar-nav-link">
-                        <i class="fas fa-chart-line"></i>
-                        <span>Analytics</span>
-                    </a>
-                </li>
-                <li class="sidebar-nav-item">
-                    <a href="#" class="sidebar-nav-link">
-                        <i class="fas fa-file-alt"></i>
-                        <span>Reports</span>
-                    </a>
-                </li>
-                <li class="sidebar-nav-item">
-                    <a href="#" class="sidebar-nav-link">
-                        <i class="fas fa-cog"></i>
-                        <span>System Settings</span>
-                    </a>
-                </li>
-                <li class="sidebar-nav-item mt-auto">
-                    <a href="#" class="sidebar-nav-link logout-btn">
-                        <i class="fas fa-sign-out-alt"></i>
-                        <span>Logout</span>
-                    </a>
-                </li>
-            </ul>
-        </div>
-
-        <!-- Main Content -->
-        <div class="main-content">
-            <!-- Top Navbar -->
-            <div class="top-navbar">
-                <button class="navbar-toggle" id="sidebarToggle">
-                    <i class="fas fa-bars"></i>
-                </button>
-                
-                <div class="navbar-user">
-                    <div class="user-info">
-                        <h6 id="userName">Loading...</h6>
-                        <small id="userEmail" class="text-muted">Loading...</small>
-                    </div>
-                    <div class="user-avatar" id="userAvatar">A</div>
-                </div>
-            </div>
-
-            <!-- Dashboard Content -->
-            <div class="dashboard-content">
-                <!-- Page Header -->
-                <div class="page-header">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h1 class="page-title">Admin Dashboard</h1>
-                            <p class="page-breadcrumb">System overview and management controls.</p>
-                        </div>
-                        <button class="btn btn-primary" id="settingsBtn">
-                            <i class="fas fa-cog me-2"></i>System Settings
-                        </button>
-                    </div>
+                    <a href="/admin/providers.html" class="sidebar-nav-link">
+                        <li class="sidebar-nav-item">
+                            <a href="#" class="sidebar-nav-link active">
+                                <i class="fas fa-tachometer-alt"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="sidebar-nav-item">
+                            <a href="/admin/providers.html" class="sidebar-nav-link">
+                                <i class="fas fa-user-md"></i>
+                                <span>Providers</span>
+                            </a>
+                        </li>
+                        <li class="sidebar-nav-item">
+                            <a href="#" class="sidebar-nav-link">
+                                <i class="fas fa-users"></i>
+                                <span>User Management</span>
+                            </a>
+                        </li>
+                        <li class="sidebar-nav-item">
+                            <a href="#" class="sidebar-nav-link">
+                                <i class="fas fa-user-tie"></i>
+                                <span>Providers</span>
+                            </a>
+                        </li>
+                        <li class="sidebar-nav-item">
+                            <a href="#" class="sidebar-nav-link">
+                                <i class="fas fa-users"></i>
+                                <span>Users</span>
+                            </a>
+                        </li>
                 </div>
 
                 <!-- Stats Grid -->
                 <div class="stats-grid">
-                    <div class="stat-card">
+                    <div class="stat-card clickable-card" id="usersCard" data-section="users">
                         <div class="stat-icon">
                             <i class="fas fa-users"></i>
                         </div>
                         <div class="stat-value" id="totalUsers">0</div>
                         <div class="stat-label">Total Users</div>
-                        <div class="stat-change positive">
+                        <div class="stat-change positive" id="usersChange">
                             <i class="fas fa-arrow-up"></i> +12% this month
                         </div>
                     </div>
                     
-                    <div class="stat-card warning">
+                    <div class="stat-card warning clickable-card" id="providersCard" data-section="providers">
                         <div class="stat-icon">
                             <i class="fas fa-briefcase"></i>
                         </div>
                         <div class="stat-value" id="totalProviders">0</div>
                         <div class="stat-label">Service Providers</div>
-                        <div class="stat-change positive">
+                        <div class="stat-change positive" id="providersChange">
                             <i class="fas fa-arrow-up"></i> +8% this month
                         </div>
                     </div>
                     
-                    <div class="stat-card success">
+                    <div class="stat-card success clickable-card" id="servicesCard" data-section="services">
                         <div class="stat-icon">
                             <i class="fas fa-concierge-bell"></i>
                         </div>
                         <div class="stat-value" id="totalServices">0</div>
                         <div class="stat-label">Active Services</div>
-                        <div class="stat-change positive">
+                        <div class="stat-change positive" id="servicesChange">
                             <i class="fas fa-arrow-up"></i> +15 this week
                         </div>
                     </div>
                     
-                    <div class="stat-card danger">
+                    <div class="stat-card danger clickable-card" id="revenueCard" data-section="revenue">
                         <div class="stat-icon">
                             <i class="fas fa-dollar-sign"></i>
                         </div>
                         <div class="stat-value" id="totalRevenue">$0</div>
-                        <div class="stat-label">Total Revenue</div>
-                        <div class="stat-change positive">
+                        <div class="stat-label">Platform Revenue</div>
+                        <div class="stat-change positive" id="revenueChange">
                             <i class="fas fa-arrow-up"></i> +$2,580 this month
                         </div>
                     </div>
@@ -150,16 +107,31 @@
 
                 <!-- Dashboard Grid -->
                 <div class="dashboard-grid">
-                    <!-- Recent Activity -->
+                    <!-- Users -->
                     <div class="dashboard-card">
                         <div class="card-header-custom">
-                            <h5>Recent Activity</h5>
+                            <h5>Users</h5>
                         </div>
                         <div class="card-body-custom">
-                            <div class="recent-activity" id="recentActivity">
+                            <div class="users-summary" id="usersSummary">
                                 <div class="text-center py-4">
                                     <div class="loading-spinner-large"></div>
-                                    <p class="text-muted mt-2">Loading activity...</p>
+                                    <p class="text-muted mt-2">Loading users...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Service Providers -->
+                    <div class="dashboard-card">
+                        <div class="card-header-custom">
+                            <h5>Service Providers</h5>
+                        </div>
+                        <div class="card-body-custom">
+                            <div class="service-providers" id="serviceProviders">
+                                <div class="text-center py-4">
+                                    <div class="loading-spinner-large"></div>
+                                    <p class="text-muted mt-2">Loading providers...</p>
                                 </div>
                             </div>
                         </div>

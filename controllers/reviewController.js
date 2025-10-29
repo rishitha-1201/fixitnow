@@ -16,7 +16,7 @@ exports.createReview = async (req, res) => {
             });
         }
 
-        const { bookingId, rating, title, comment, recommend } = req.body;
+    const { bookingId, rating, comment, recommend } = req.body;
 
         // Verify booking exists and belongs to user
         const booking = await Booking.findById(bookingId)
@@ -66,7 +66,6 @@ exports.createReview = async (req, res) => {
                 value: rating
             },
             review: {
-                title,
                 comment
             },
             wouldRecommend: recommend || false
@@ -107,7 +106,7 @@ exports.getReviews = async (req, res) => {
             .populate([
                 { path: 'customer', select: 'firstName lastName' },
                 { path: 'service', select: 'title category' },
-                { path: 'provider', select: 'name' }
+                { path: 'provider', select: 'firstName lastName name fullName email' }
             ])
             .sort({ createdAt: -1 })
             .skip(skip)
@@ -138,11 +137,25 @@ exports.getReviews = async (req, res) => {
 exports.getUserReviews = async (req, res) => {
     try {
         const reviews = await Review.find({ customer: req.user._id })
-            .populate([
-                { path: 'service', select: 'title' },
-                { path: 'provider', select: 'name' }
-            ])
+            .populate({ path: 'service', select: 'title' })
+            .populate({ path: 'provider', select: 'firstName lastName name fullName email' })
             .sort({ createdAt: -1 });
+
+        // Debug: log provider fields for each review
+        reviews.forEach((review, idx) => {
+            if (review.provider) {
+                console.log(`Review[${idx}] provider:`, {
+                    id: review.provider._id,
+                    firstName: review.provider.firstName,
+                    lastName: review.provider.lastName,
+                    name: review.provider.name,
+                    fullName: review.provider.fullName,
+                    email: review.provider.email
+                });
+            } else {
+                console.log(`Review[${idx}] provider: null/undefined`);
+            }
+        });
 
         res.json({
             success: true,

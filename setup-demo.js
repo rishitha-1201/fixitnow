@@ -152,12 +152,12 @@ async function createDemoData() {
     const savedServices = await Service.insertMany(services);
     console.log(`✅ Created ${savedServices.length} services`);
 
-    // 5. Create a Sample Booking
-    console.log('\n📅 Creating Sample Booking...');
+    // 5. Create a Sample Booking (unassigned - requires provider acceptance)
+    console.log('\n📅 Creating Sample Booking (unassigned)...');
     const sampleBooking = new Booking({
       bookingId: 'BOOK-' + Date.now(),
       customer: savedUser._id,
-      provider: savedProvider._id,
+      provider: null, // No provider assigned - requires manual acceptance
       service: savedServices[0]._id, // Plumbing service
       scheduledDate: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
       scheduledTime: '10:00',

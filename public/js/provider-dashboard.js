@@ -2,6 +2,62 @@
 console.log('🔥🔥🔥 PROVIDER-DASHBOARD.JS FILE LOADED 🔥🔥🔥');
 
 class ProviderDashboard {
+    async loadPendingBookingsCount() {
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                console.log('[DEBUG] No token found, setting pending count to 0');
+                this.updatePendingRequestsCount(0);
+                return;
+            }
+            // Fetch all pending bookings for the provider (no limit)
+            const response = await fetch('/api/providers/bookings?status=pending', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            console.log('[DEBUG] Pending bookings API response status:', response.status);
+            if (response.ok) {
+                const data = await response.json();
+                console.log('[DEBUG] Pending bookings API response data:', data);
+                const pendingRequests = data.bookings || [];
+                console.log('[DEBUG] Pending bookings count:', pendingRequests.length);
+                this.updatePendingRequestsCount(pendingRequests.length);
+            } else {
+                console.log('[DEBUG] API response not OK, setting pending count to 0');
+                this.updatePendingRequestsCount(0);
+            }
+        } catch (error) {
+            console.log('[DEBUG] Error in loadPendingBookingsCount:', error);
+            this.updatePendingRequestsCount(0);
+        }
+    }
+    /**
+     * Update the pending requests badge in the sidebar and dashboard
+     * @param {number} count - The number of pending requests
+     */
+    updatePendingRequestsCount(count) {
+        // Sidebar badge
+        const sidebarRequestsBadge = document.getElementById('sidebarRequestsCount');
+        if (sidebarRequestsBadge) {
+            console.log('[DEBUG] Updating sidebarRequestsCount badge to:', count);
+            sidebarRequestsBadge.textContent = count;
+            sidebarRequestsBadge.style.display = count > 0 ? 'inline' : 'none';
+        } else {
+            console.log('[DEBUG] sidebarRequestsCount badge not found');
+        }
+
+        // Dashboard badge
+        const pendingBadge = document.getElementById('pendingRequestsCount');
+        if (pendingBadge) {
+            console.log('[DEBUG] Updating pendingRequestsCount badge to:', count);
+            pendingBadge.textContent = count;
+            pendingBadge.style.display = count > 0 ? 'inline' : 'none';
+        } else {
+            console.log('[DEBUG] pendingRequestsCount badge not found');
+        }
+    }
     constructor() {
         console.log('🏗️🏗️🏗️ PROVIDER DASHBOARD CONSTRUCTOR CALLED 🏗️🏗️🏗️');
         this.app = window.app || new FixItNow();
@@ -13,46 +69,51 @@ class ProviderDashboard {
     }
 
     init() {
-        console.log('🚀🚀🚀 INIT FUNCTION CALLED 🚀🚀🚀');
+        console.log('🚀 Initializing Provider Dashboard...');
+        
+        this.app = window.FixItNow;
+        if (!this.app) {
+            console.error('❌ FixItNow app instance not found!');
+            return;
+        }
+
+        console.log('✅ FixItNow app instance found');
+        
+        // Check authentication first
         this.checkAuthentication();
         this.setupEventListeners();
-        
-        // Ensure the app is fully initialized before loading data
-        setTimeout(() => {
-            console.log('🕐🕐🕐 SETTIMEOUT CALLBACK EXECUTING 🕐🕐🕐');
-            console.log('🕐 Delayed dashboard load to ensure app initialization...');
-            
-            // Force the app to load its token if it hasn't already
-            if (!this.app.token) {
-                console.log('🔧 App token missing, forcing token reload...');
-                this.app.token = localStorage.getItem('token');
-            }
-            
-            console.log('🔐 App token status:', !!this.app.token);
-            console.log('📞 About to call loadDashboardData()...');
-            this.loadDashboardData();
-        }, 100); // Small delay to ensure app is ready
-        
         this.initSidebar();
     }
 
     checkAuthentication() {
         console.log('🔐 Checking provider authentication...');
         console.log('🔐 Current URL:', window.location.href);
+        
+        // Wait for app to be fully initialized
+        if (!this.app) {
+            console.log('⏳ App not initialized yet, waiting...');
+            setTimeout(() => this.checkAuthentication(), 100);
+            return;
+        }
+        
         const token = localStorage.getItem('token');
         const user = localStorage.getItem('user');
-        
-        // Force check what's in localStorage
-        console.log('🔐 Raw user from localStorage:', user);
         
         console.log('🔑 Token exists:', !!token);
         console.log('👤 User data exists:', !!user);
         
-        if (user) {
-            const userData = JSON.parse(user);
+        // If no token or user data, redirect to login
+        if (!token || !user) {
+            console.log('❌ No authentication data found, redirecting to login');
+            window.location.href = '/login.html';
+            return;
+        }
+        
+        let userData;
+        try {
+            userData = JSON.parse(user);
             console.log('👤 User role:', userData.role);
             console.log('👤 User name:', userData.firstName, userData.lastName);
-            console.log('👤 Full user data:', userData);
             
             // Check if role is exactly 'provider'
             if (userData.role !== 'provider') {
@@ -69,8 +130,15 @@ class ProviderDashboard {
                         return;
                 }
             }
+        } catch (e) {
+            console.error('❌ Invalid user data in localStorage:', e);
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/login.html';
+            return;
         }
-
+        
+        // Additional check through app instance
         if (!this.app.isAuthenticated() || !this.app.hasRole('provider')) {
             console.log('❌ Provider not authenticated, redirecting to login');
             window.location.href = '/login.html';
@@ -79,13 +147,12 @@ class ProviderDashboard {
         
         console.log('✅ Provider authenticated successfully');
         this.updateUserInfo();
+        this.loadDashboardData();
     }
 
     updateUserInfo() {
         const user = this.app.user;
         console.log('👤 Updating user info:', user);
-        
-
         
         const userName = user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
         
@@ -127,12 +194,13 @@ class ProviderDashboard {
             }
             
             // Load other data in parallel
-            await Promise.all([
-                this.loadServices(),
-                this.loadServiceRequests(),
-                this.loadRecentPendingRequests(), // Load recent pending requests for dashboard
-                this.loadAssignedBookings() // Load assigned bookings for main dashboard
-            ]);
+                await Promise.all([
+                    this.loadServices(),
+                    this.loadServiceRequests(),
+                    this.loadRecentPendingRequests(), // Load recent pending requests for dashboard
+                    this.loadAssignedBookings(), // Load assigned bookings for main dashboard
+                    this.loadPendingBookingsCount() // Update pending count for card and sidebar
+                ]);
             
             console.log('✅ Dashboard data loaded successfully');
         } catch (error) {
@@ -274,9 +342,22 @@ class ProviderDashboard {
             totalEarningsEl.textContent = formattedEarnings;
             console.log(`💰 AFTER UPDATE - Element shows: ${totalEarningsEl.textContent}`);
             
-            // Style it
-            totalEarningsEl.style.color = 'white';
+            // FORCE VISUAL UPDATE - Add debugging styles
+            totalEarningsEl.style.color = actualEarnings > 0 ? '#28a745' : 'white';
             totalEarningsEl.style.fontWeight = 'bold';
+            totalEarningsEl.style.fontSize = '1.5em';
+            
+            // Add a visible indicator if earnings > 0
+            if (actualEarnings > 0) {
+                totalEarningsEl.style.backgroundColor = 'rgba(40, 167, 69, 0.2)';
+                totalEarningsEl.style.padding = '4px 8px';
+                totalEarningsEl.style.borderRadius = '4px';
+            }
+            
+            // Force a DOM update
+            totalEarningsEl.setAttribute('data-earnings', actualEarnings);
+            
+            console.log(`💰 FINAL CHECK - DOM element value: ${totalEarningsEl.textContent}, data-earnings: ${totalEarningsEl.getAttribute('data-earnings')}`);
         } else {
             console.error('❌ totalEarnings element not found');
         }
@@ -307,17 +388,7 @@ class ProviderDashboard {
         }
         
         // Also update the pending requests badge
-        const pendingBadge = document.getElementById('pendingRequestsCount');
-        if (pendingBadge) {
-            pendingBadge.textContent = stats.pendingRequests || 0;
-            pendingBadge.style.display = (stats.pendingRequests || 0) > 0 ? 'inline' : 'none';
-        }
-
-        // Update sidebar pending badge
-        const sidebarPendingBadge = document.getElementById('sidebarPendingBadge');
-        if (sidebarPendingBadge) {
-            sidebarPendingBadge.textContent = pendingCount;
-        }
+        // Remove direct updates; only update via updatePendingRequestsCount
 
         console.log('✅ Stats updated successfully');
     }
@@ -426,11 +497,20 @@ class ProviderDashboard {
 
     renderBookings(bookings) {
         console.log('📋 renderBookings called with', bookings.length, 'bookings');
+        console.log('📋 Booking details:', bookings.map(b => ({
+            id: b._id?.slice(-6),
+            status: b.status,
+            service: b.service?.name,
+            customer: `${b.customer?.firstName || ''} ${b.customer?.lastName || ''}`.trim()
+        })));
+        
         const container = document.getElementById('bookingsList');
         if (!container) {
             console.log('❌ Container element "bookingsList" not found - this is expected for main dashboard');
             return;
         }
+        
+        console.log('✅ Found bookingsList container, proceeding with render');
 
         console.log(`📋 Rendering ${bookings.length} assigned bookings`);
 
@@ -554,6 +634,7 @@ class ProviderDashboard {
             
             let userId = user.id || user._id;
             console.log('🔐 Initial userId:', userId);
+            console.log('🔐 Expected provider ID from debug: 68f3bdd86db74bdebe625c33');
             
             // Try to decode JWT token to get user ID if user object doesn't have it
             if (!userId && token) {
@@ -583,10 +664,10 @@ class ProviderDashboard {
                 return;
             }
             
-            console.log('🔗 Making API call to: /api/providers/bookings?status=confirmed&limit=4');
+            console.log('🔗 Making API call to: /api/providers/bookings (all assigned bookings)');
             
-            // Load only 4 recent assigned bookings for clean dashboard display
-            const response = await fetch('/api/providers/bookings?status=confirmed&limit=4', {
+            // Load ALL bookings assigned to this provider (confirmed, ongoing, completed)
+            const response = await fetch('/api/providers/bookings?limit=10', {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
@@ -601,18 +682,15 @@ class ProviderDashboard {
                 console.log('✅ Raw assigned bookings response:', data);
                 console.log('📊 Total bookings returned:', data.bookings?.length || 0);
                 
+                console.log('📊 Raw bookings from API:', data.bookings?.length || 0);
+                
                 if (data.bookings && data.bookings.length > 0) {
                     console.log('🔍 EXAMINING ALL BOOKINGS FOR CURRENT PROVIDER:');
                     data.bookings.forEach((booking, index) => {
-                        const isMyBooking = booking.provider === userId;
-                        const statusMatches = ['confirmed', 'completed', 'ongoing'].includes(booking.status);
                         console.log(`📋 Booking ${index + 1}:`, {
                             id: booking._id?.slice(-6),
                             status: booking.status,
                             provider: booking.provider?.slice(-6) || 'NULL',
-                            isMyBooking: isMyBooking,
-                            statusMatches: statusMatches,
-                            shouldShow: isMyBooking && statusMatches,
                             serviceName: booking.service?.name,
                             customerName: `${booking.customer?.firstName || ''} ${booking.customer?.lastName || ''}`.trim(),
                             amount: booking.pricing?.totalAmount
@@ -620,12 +698,10 @@ class ProviderDashboard {
                     });
                 }
                 
-                console.log('📊 Raw bookings from API:', data.bookings?.length || 0);
-                
-                // Backend already filters bookings by provider, so we can trust the data
-                // Filter to only show confirmed bookings for the dashboard
+                // Backend already filters bookings by provider ID, so we can trust the data
+                // Just filter by status for dashboard display (active jobs = confirmed + ongoing)
                 const assignedBookings = (data.bookings || []).filter(booking => 
-                    booking.status === 'confirmed'
+                    ['confirmed', 'ongoing'].includes(booking.status)
                 );
                 
                 console.log('✅ Filtered assigned bookings:', assignedBookings.length);
@@ -654,6 +730,13 @@ class ProviderDashboard {
                 
                 console.log('🎨 Rendering', assignedBookings.length, 'assigned bookings');
                 this.renderDashboardBookings(assignedBookings);
+                
+                // Also update the Recent Bookings section on main dashboard if container exists
+                const recentBookingsContainer = document.getElementById('bookingsList');
+                if (recentBookingsContainer) {
+                    console.log('🔄 Also updating Recent Bookings section with assigned bookings');
+                    this.renderBookings(assignedBookings);
+                }
             } else {
                 const errorText = await response.text();
                 console.error('❌ Failed to load assigned bookings:', response.status, errorText);
@@ -754,14 +837,21 @@ class ProviderDashboard {
     }
 
     renderDashboardBookings(bookings) {
-        console.log('🎨 Rendering dashboard bookings:', bookings?.length || 0);
+        console.log('🎨 renderDashboardBookings (Method 1) called with:', bookings?.length || 0, 'bookings');
+        console.log('🎨 Looking for containers: bookingsGrid, noBookings, bookingsLoading');
         
         const bookingsContainer = document.getElementById('bookingsGrid');
         const noBookingsElement = document.getElementById('noBookings');
         const loadingElement = document.getElementById('bookingsLoading');
         
+        console.log('🔍 Container check:', {
+            bookingsGrid: !!bookingsContainer,
+            noBookings: !!noBookingsElement,
+            bookingsLoading: !!loadingElement
+        });
+        
         if (!bookingsContainer || !noBookingsElement) {
-            console.error('❌ Could not find required elements');
+            console.error('❌ Required elements not found (bookingsGrid or noBookings)');
             return;
         }
 
@@ -934,6 +1024,7 @@ class ProviderDashboard {
                 
                 console.log('✅ Filtered pending requests:', pendingRequests.length);
                 this.renderRecentPendingRequests(pendingRequests);
+                    this.updatePendingRequestsCount(pendingRequests.length);
             } else {
                 const errorText = await response.text();
                 console.error('❌ Failed to load pending requests:', response.status, errorText);
@@ -1031,6 +1122,9 @@ class ProviderDashboard {
     }
 
     renderDashboardBookings(bookings) {
+        console.log('🎨 renderDashboardBookings (Method 2) called with:', bookings.length, 'bookings');
+        console.log('🎨 Looking for container: assignedBookingsContent');
+        
         const container = document.getElementById('assignedBookingsContent');
         
         if (!container) {
@@ -1038,7 +1132,7 @@ class ProviderDashboard {
             return;
         }
 
-        console.log('🎨 Rendering', bookings.length, 'assigned bookings');
+        console.log('✅ Found assignedBookingsContent container, rendering', bookings.length, 'assigned bookings');
 
         if (bookings.length === 0) {
             container.innerHTML = `
@@ -1608,62 +1702,6 @@ class ProviderDashboard {
                     // Update counter
                     this.updateRequestsCount(bookings.length);
                     
-                    // FORCE IMMEDIATE DISPLAY - Aggressive fix
-                    if (bookings.length > 0) {
-                        console.log('🚨 FORCING IMMEDIATE DISPLAY OF BOOKINGS');
-                        const container = document.getElementById('recentBookings');
-                        if (container) {
-                            console.log('🔧 Container found, forcing HTML update');
-                            try {
-                                const html = `
-                                    <div class="alert alert-success">
-                                        <h5><i class="fas fa-check-circle me-2"></i>Found ${bookings.length} Pending Service Requests!</h5>
-                                        ${bookings.map((booking, index) => `
-                                            <div class="card mb-3">
-                                                <div class="card-body">
-                                                    <h6 class="card-title">Service Request #${index + 1}</h6>
-                                                    <p class="mb-1"><strong>ID:</strong> ${booking._id}</p>
-                                                    <p class="mb-1"><strong>Status:</strong> <span class="badge bg-warning">${booking.status}</span></p>
-                                                    <p class="mb-1"><strong>Created:</strong> ${new Date(booking.createdAt).toLocaleString()}</p>
-                                                    ${booking.scheduledDate ? `<p class="mb-1"><strong>Scheduled:</strong> ${new Date(booking.scheduledDate).toLocaleDateString()}</p>` : ''}
-                                                    <div class="mt-3">
-                                                        <button class="btn btn-success me-2" onclick="providerDashboard.acceptServiceRequest('${booking._id}')">
-                                                            <i class="fas fa-check me-1"></i>Accept Request
-                                                        </button>
-                                                        <button class="btn btn-outline-info" onclick="alert('Request ID: ${booking._id}')">
-                                                            <i class="fas fa-info-circle me-1"></i>Details
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        `).join('')}
-                                    </div>
-                                `;
-                                container.innerHTML = html;
-                                console.log('✅ BOOKINGS DISPLAY FORCED SUCCESSFULLY');
-                            } catch (error) {
-                                console.error('❌ Error forcing display:', error);
-                                container.innerHTML = `<div class="alert alert-info">Found ${bookings.length} pending requests but failed to display them. Error: ${error.message}</div>`;
-                            }
-                        } else {
-                            console.error('❌ Container not found!');
-                        }
-                        
-                        // Also try with a delay in case DOM isn't ready
-                        setTimeout(() => {
-                            const delayedContainer = document.getElementById('recentBookings');
-                            if (delayedContainer && delayedContainer.innerHTML.includes('No pending requests')) {
-                                console.log('🔧 Delayed manual override triggered');
-                                delayedContainer.innerHTML = `
-                                    <div class="alert alert-warning">
-                                        <h6>⚠️ ${bookings.length} Pending Requests Found (Delayed Display)</h6>
-                                        <p>There are ${bookings.length} service requests waiting for your action.</p>
-                                        <button class="btn btn-primary" onclick="location.reload()">Refresh Page</button>
-                                    </div>
-                                `;
-                            }
-                        }, 2000);
-                    }
                 } else {
                     console.error('❌ API response not successful:', data);
                     this.renderServiceRequests([]);
@@ -1931,10 +1969,61 @@ class ProviderDashboard {
         }
     }
 
+    removeBookingFromUI(bookingId) {
+        console.log('🗑️ Immediately removing booking from UI:', bookingId);
+        
+        // Remove from serviceRequests array
+        if (this.serviceRequests) {
+            this.serviceRequests = this.serviceRequests.filter(request => request._id !== bookingId);
+            console.log('✅ Removed from serviceRequests array');
+        }
+        
+        // Remove the DOM element using the correct selector
+        const bookingElement = document.querySelector(`[data-request-id="${bookingId}"]`);
+        if (bookingElement) {
+            console.log('✅ Found booking element to remove');
+            bookingElement.style.opacity = '0.5';
+            bookingElement.style.pointerEvents = 'none';
+            bookingElement.style.transition = 'opacity 0.3s ease';
+            
+            // Add a "processing" indicator
+            const processingBadge = bookingElement.querySelector('.badge');
+            if (processingBadge) {
+                processingBadge.textContent = 'Processing...';
+                processingBadge.className = 'badge bg-info text-white';
+            }
+            
+            setTimeout(() => {
+                bookingElement.remove();
+                console.log('✅ Removed booking element from DOM');
+            }, 300);
+        } else {
+            console.log('❌ Booking element not found with selector:', `[data-request-id="${bookingId}"]`);
+        }
+        
+        // Update counts immediately
+    // Remove direct update; count is managed by loadPendingBookingsCount
+    }
+
     async acceptServiceRequest(requestId) {
         try {
             console.log('✅ Accepting service request:', requestId);
+            
+            // Immediately remove the booking from UI to provide instant feedback
+            this.removeBookingFromUI(requestId);
+
+            // Always refresh pending requests and dashboard stats immediately after accept
+            // (in case the UI is out of sync or the booking is still visible)
+            // This ensures the UI is always up-to-date
+            const refreshUI = async () => {
+                await Promise.all([
+                    this.loadServiceRequests(),
+                    this.loadDashboardData()
+                ]);
+            };
+            
             const token = localStorage.getItem('token');
+            // Remove leading /api/ if your backend expects /providers/bookings/... and not /api/providers/bookings/...
             const response = await fetch(`/api/providers/bookings/${requestId}/status`, {
                 method: 'PUT',
                 headers: {
@@ -1951,18 +2040,35 @@ class ProviderDashboard {
                 const responseData = await response.json();
                 console.log('✅ Service request accepted successfully');
                 console.log('📊 Response data:', responseData);
-                
+                console.log('📊 Updated booking:', responseData.booking);
+                // Force awaited UI refresh
+                console.log('🔄 Awaiting loadServiceRequests...');
+                await this.loadServiceRequests();
+                console.log('🔄 Awaiting loadDashboardData...');
+                await this.loadDashboardData();
                 this.showNotification('Service request accepted! Booking assigned to you.', 'success');
-                this.loadServiceRequests(); // Refresh the list
-                this.loadDashboardData(); // Refresh dashboard stats
-                // Explicitly refresh assigned bookings to ensure new booking appears
-                setTimeout(() => {
-                    console.log('🔄 Explicitly refreshing assigned bookings after acceptance...');
-                    this.loadAssignedBookings();
-                }, 1000);
+                // Also refresh assigned bookings and recent bookings after a short delay for consistency
+                setTimeout(async () => {
+                    await Promise.all([
+                        this.loadAssignedBookings(),
+                        this.loadBookings()
+                    ]);
+                    console.log('✅ All data refreshed after acceptance');
+                }, 500);
             } else {
-                console.error('❌ Failed to accept service request:', response.status);
-                this.showNotification('Failed to accept service request. Please try again.', 'error');
+                let errorMsg = 'Failed to accept service request. ';
+                let errorDetails = '';
+                try {
+                    const errorData = await response.json();
+                    errorDetails = errorData.message || JSON.stringify(errorData);
+                } catch (e) {
+                    errorDetails = response.status + ' ' + response.statusText;
+                }
+                errorMsg += errorDetails;
+                console.error('❌ Failed to accept service request:', errorMsg);
+                this.showNotification(errorMsg, 'danger');
+                // Optionally reload service requests and dashboard to restore UI
+                await refreshUI();
             }
         } catch (error) {
             console.error('❌ Error accepting service request:', error);
@@ -1973,6 +2079,10 @@ class ProviderDashboard {
     async rejectServiceRequest(requestId) {
         try {
             console.log('❌ Rejecting service request:', requestId);
+            
+            // Immediately remove the booking from UI to provide instant feedback
+            this.removeBookingFromUI(requestId);
+            
             const token = localStorage.getItem('token');
             const response = await fetch(`/api/providers/bookings/${requestId}/status`, {
                 method: 'PUT',
@@ -1989,16 +2099,337 @@ class ProviderDashboard {
             if (response.ok) {
                 console.log('✅ Service request rejected successfully');
                 this.showNotification('Service request rejected.', 'info');
-                this.loadServiceRequests(); // Refresh the list
-                this.loadDashboardData(); // Refresh dashboard stats
+                
+                // Refresh data after successful rejection
+                setTimeout(async () => {
+                    console.log('🔄 Refreshing data after successful rejection...');
+                    await Promise.all([
+                        this.loadServiceRequests(), // Refresh pending requests
+                        this.loadDashboardData() // Refresh dashboard stats
+                    ]);
+                    console.log('✅ Data refreshed after rejection');
+                }, 500);
+                
             } else {
                 console.error('❌ Failed to reject service request:', response.status);
-                this.showNotification('Failed to reject service request. Please try again.', 'error');
+                // If API failed, restore the booking to UI
+                this.showNotification('Failed to reject booking. Please try again.', 'error');
+                // Reload to restore the booking in the list
+                this.loadServiceRequests();
             }
         } catch (error) {
             console.error('❌ Error rejecting service request:', error);
             this.showNotification('Error rejecting service request. Please try again.', 'error');
+            // Reload to restore the booking in case of error
+            this.loadServiceRequests();
         }
+    }
+
+    async completeBooking(bookingId, serviceName, amount, buttonElement) {
+        try {
+            console.log('🎉 Completing booking:', { bookingId, serviceName, amount });
+            
+            // Disable the button and show loading state
+            if (buttonElement) {
+                buttonElement.disabled = true;
+                buttonElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Completing...';
+            }
+            
+            const token = localStorage.getItem('token');
+            const response = await fetch(`/api/providers/bookings/${bookingId}/status`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    status: 'completed',
+                    note: 'Service completed by provider'
+                })
+            });
+
+            if (response.ok) {
+                const responseData = await response.json();
+                console.log('✅ Booking completed successfully:', responseData);
+                
+                // Show success notification with earnings info
+                this.showNotification(
+                    `🎉 Service completed! You earned $${amount}. Great job!`, 
+                    'success'
+                );
+                
+                // Update the button to show completed state
+                if (buttonElement) {
+                    buttonElement.innerHTML = '<i class="fas fa-check"></i> Completed';
+                    buttonElement.classList.remove('btn-success');
+                    buttonElement.classList.add('btn-secondary');
+                    buttonElement.disabled = true;
+                }
+                
+                // Refresh all relevant sections
+                setTimeout(async () => {
+                    console.log('🔄 Refreshing dashboard after completion...');
+                    
+                    await Promise.all([
+                        this.loadDashboardData(), // Refresh dashboard stats and earnings
+                        this.loadAssignedBookings(), // Refresh assigned bookings
+                        this.loadBookings(), // Refresh recent bookings
+                        this.loadServiceRequests() // Refresh pending requests
+                    ]);
+                    
+                    console.log('✅ Dashboard refreshed after completion');
+                }, 500);
+                
+            } else {
+                console.error('❌ Failed to complete booking:', response.status);
+                const errorData = await response.json();
+                this.showNotification(errorData.message || 'Failed to complete booking. Please try again.', 'error');
+                
+                // Re-enable the button on error
+                if (buttonElement) {
+                    buttonElement.disabled = false;
+                    buttonElement.innerHTML = 'Complete';
+                }
+            }
+        } catch (error) {
+            console.error('❌ Error completing booking:', error);
+            this.showNotification('Error completing booking. Please try again.', 'error');
+            
+            // Re-enable the button on error
+            if (buttonElement) {
+                buttonElement.disabled = false;
+                buttonElement.innerHTML = 'Complete';
+            }
+        }
+    }
+
+    async loadAllBookings() {
+        try {
+            console.log('📋 Loading all bookings for bookings section...');
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                console.error('❌ No authentication token found');
+                this.renderAllBookings([]);
+                return;
+            }
+            
+            // Get all bookings (not just limited to 4 like dashboard)
+            const response = await fetch('/api/providers/bookings', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            console.log('📡 All bookings API response status:', response.status);
+
+            if (response.ok) {
+                const data = await response.json();
+                console.log('✅ All bookings response:', data);
+                console.log('📊 Total bookings:', data.bookings?.length || 0);
+                
+                const allBookings = data.bookings || [];
+                this.renderAllBookings(allBookings);
+                
+            } else {
+                console.error('❌ Failed to load all bookings:', response.status);
+                this.renderAllBookings([]);
+            }
+        } catch (error) {
+            console.error('❌ Error loading all bookings:', error);
+            this.renderAllBookings([]);
+        }
+    }
+
+    renderAllBookings(bookings) {
+        console.log('🎨 Rendering all bookings:', bookings.length);
+        
+        const container = document.getElementById('bookingsList');
+        if (!container) {
+            console.error('❌ Bookings container not found');
+            return;
+        }
+
+        if (bookings.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-5">
+                    <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No bookings yet</h5>
+                    <p class="text-muted mb-0">Your accepted bookings will appear here.</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Group bookings by status
+        const pendingBookings = bookings.filter(b => b.status === 'pending');
+        const confirmedBookings = bookings.filter(b => b.status === 'confirmed');
+        const completedBookings = bookings.filter(b => b.status === 'completed');
+        const otherBookings = bookings.filter(b => !['pending', 'confirmed', 'completed'].includes(b.status));
+
+        let html = '';
+
+        // Confirmed Bookings (Active Jobs)
+        if (confirmedBookings.length > 0) {
+            html += `
+                <div class="card mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Active Jobs (${confirmedBookings.length})</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="row g-3 p-3">
+            `;
+            
+            confirmedBookings.forEach(booking => {
+                html += this.generateBookingCard(booking, 'confirmed');
+            });
+            
+            html += `
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Pending Bookings (if any assigned to this provider)
+        if (pendingBookings.length > 0) {
+            html += `
+                <div class="card mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="fas fa-hourglass-half me-2"></i>Pending Jobs (${pendingBookings.length})</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="row g-3 p-3">
+            `;
+            
+            pendingBookings.forEach(booking => {
+                html += this.generateBookingCard(booking, 'pending');
+            });
+            
+            html += `
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Completed Bookings
+        if (completedBookings.length > 0) {
+            html += `
+                <div class="card mb-4">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0"><i class="fas fa-check-circle me-2"></i>Completed Jobs (${completedBookings.length})</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="row g-3 p-3">
+            `;
+            
+            completedBookings.forEach(booking => {
+                html += this.generateBookingCard(booking, 'completed');
+            });
+            
+            html += `
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Other Bookings
+        if (otherBookings.length > 0) {
+            html += `
+                <div class="card mb-4">
+                    <div class="card-header bg-light text-dark">
+                        <h5 class="mb-0"><i class="fas fa-list me-2"></i>Other Jobs (${otherBookings.length})</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="row g-3 p-3">
+            `;
+            
+            otherBookings.forEach(booking => {
+                html += this.generateBookingCard(booking, 'other');
+            });
+            
+            html += `
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        container.innerHTML = html;
+        console.log('✅ All bookings rendered');
+    }
+
+    generateBookingCard(booking, status) {
+        const serviceName = booking.service?.name || 'Service Request';
+        const customerName = booking.customer ? 
+            `${booking.customer.firstName || ''} ${booking.customer.lastName || ''}`.trim() || 'Customer' 
+            : 'Customer';
+        const amount = booking.pricing?.totalAmount || 0;
+        const date = booking.scheduledDate ? 
+            new Date(booking.scheduledDate).toLocaleDateString() : 
+            new Date(booking.createdAt).toLocaleDateString();
+        const time = booking.scheduledTime || '—';
+
+        let statusBadge = '';
+        let actionButton = '';
+        
+        switch (status) {
+            case 'confirmed':
+                statusBadge = '<span class="badge bg-success">Active</span>';
+                actionButton = `
+                    <button class="btn btn-success btn-sm" 
+                            onclick="window.providerDashboard.completeBooking('${booking._id}', '${serviceName}', ${amount}, this)">
+                        <i class="fas fa-check me-1"></i>Complete Job
+                    </button>
+                `;
+                break;
+            case 'pending':
+                statusBadge = '<span class="badge bg-warning text-dark">Pending</span>';
+                actionButton = `
+                    <button class="btn btn-outline-success btn-sm" 
+                            onclick="window.providerDashboard.acceptServiceRequest('${booking._id}')">
+                        <i class="fas fa-check me-1"></i>Accept
+                    </button>
+                `;
+                break;
+            case 'completed':
+                statusBadge = '<span class="badge bg-secondary">Completed</span>';
+                actionButton = `
+                    <span class="text-muted small">
+                        <i class="fas fa-check-circle text-success me-1"></i>Completed
+                    </span>
+                `;
+                break;
+            default:
+                statusBadge = `<span class="badge bg-light text-dark">${booking.status}</span>`;
+                actionButton = `<span class="text-muted small">${booking.status}</span>`;
+                break;
+        }
+
+        return `
+            <div class="col-lg-4 col-md-6">
+                <div class="card border h-100 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title mb-0 text-primary">${serviceName}</h6>
+                            ${statusBadge}
+                        </div>
+                        <div class="text-muted mb-3 small">
+                            <div><i class="fas fa-user me-2"></i>${customerName}</div>
+                            <div><i class="fas fa-calendar me-2"></i>${date} at ${time}</div>
+                            <div><i class="fas fa-dollar-sign me-2"></i>$${amount}</div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="text-success mb-0">$${amount}</h6>
+                            ${actionButton}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
     }
 
     showServiceRequests() {
